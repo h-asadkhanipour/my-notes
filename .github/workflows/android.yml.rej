@@ -1,9 +1,0 @@
---- .github/workflows/android.yml
-+++ .github/workflows/android.yml
-@@ -1,5 +1,3 @@
--me: Android APK
-+name: Android APK (manual only, Stage 8 of the plan)
- on:
- 
--  push:
--    branches: [main]
