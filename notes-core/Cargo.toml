@@ -1,0 +1,11 @@
+[package]
+name = "notes-core"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+getrandom = "0.2"
+zeroize = "1"

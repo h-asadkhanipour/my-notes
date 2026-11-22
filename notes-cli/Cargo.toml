@@ -1,0 +1,13 @@
+[package]
+name = "notes-cli"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "snotes"
+path = "src/main.rs"
+
+[dependencies]
+notes-core = { path = "../notes-core" }
+zeroize = "1"
