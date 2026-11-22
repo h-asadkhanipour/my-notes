@@ -59,7 +59,7 @@ Every device needs its own name, and two devices must never share one. Set it on
 export SNOTES_DEVICE=desktop
 snotes init
 snotes add cards visa --body "4111 1111 1111 1111"
-echo "milk, bread" | snotes add todo shopping
+snotes add todo shopping   # type the body, then press Ctrl-D
 snotes list
 snotes show <id>
 snotes edit <id> --title "Visa (test)"
