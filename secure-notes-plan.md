@@ -1,6 +1,6 @@
 # Secure Notes: project plan
 
-Status: idea stage, not mature yet. This file records what was decided, what is only recommended, and what must be learned and proven at each stage.
+Status: Stages 2 to 4 are done except the gaps listed in section 9, CI is green, and Stage 5 (daily use with fake data) is under way. This file records what was decided, what is only recommended, and what must be learned and proven at each stage.
 
 ---
 
@@ -34,15 +34,15 @@ Goal: my own app where these problems do not exist by design.
 - Build it manually, myself.
 - Possibly build with GitHub Actions, no powerful computer needed for CI.
 
-## 3. Recommended, not yet confirmed
+## 3. Recommended, and what became of each
 
-- Start from scratch in a new repository (do not fork Safe Notes; it is GPL-3.0, so copied code would force GPL).
-- Language: Rust.
-- Do not write my own sync. Let Syncthing move the encrypted files.
-- No SQLite. Use an append-only record file.
-- Crypto: Argon2id for key derivation, XChaCha20-Poly1305 for encryption (RustCrypto crates, pinned and vendored).
-- Build order: core library, then Linux tool, then sync test, then Android, then OCR.
-- Linux UI: a command-line tool or a small local web page (a web page also fixes Persian text direction with `dir="auto"`).
+- Start from scratch in a new repository (do not fork Safe Notes; it is GPL-3.0, so copied code would force GPL). Done.
+- Language: Rust. Done.
+- Do not write my own sync. Let Syncthing move the encrypted files. Chosen; not tested yet (Stage 6).
+- No SQLite. Use an append-only record file. Done: one log file per device, see `FORMAT.md`.
+- Crypto: Argon2id for key derivation, XChaCha20-Poly1305 for encryption (RustCrypto crates). Done. Versions are pinned by `Cargo.lock`; vendoring is still to do (Stage 10).
+- Build order: core library, then Linux tool, then sync test, then Android, then OCR. Being followed.
+- Linux UI: a command-line tool (`snotes`) for now. A small local web page stays an option (it would also fix Persian text direction with `dir="auto"`).
 
 ---
 
