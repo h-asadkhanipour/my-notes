@@ -1,0 +1,14 @@
+[package]
+name = "notes-android"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "notes_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+notes-core = { path = "../notes-core" }
+jni = "0.21"
+zeroize = "1"

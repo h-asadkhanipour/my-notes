@@ -120,14 +120,34 @@ impl Vault {
     pub fn open(dir: &Path, device: &str, passphrase: &[u8]) -> Result<Vault> {
         validate_device(device)?;
         let files = list_vault_files(dir)?;
-        let Some(first) = files.first() else {
+        if files.is_empty() {
             return Err(Error::NotFound(format!(
                 "no vault files in {}",
                 dir.display()
             )));
+        }
+        // Take the header from this device's own file if it exists, otherwise from
+        // the first file with a readable header, so that a damaged or foreign file
+        // which sorts first cannot lock us out of the vault.
+        let own = device_path(dir, device);
+        let mut candidates: Vec<&PathBuf> = files.iter().filter(|p| **p == own).collect();
+        candidates.extend(files.iter().filter(|p| **p != own));
+        let mut found = None;
+        let mut first_error = None;
+        for path in candidates {
+            match format::parse_header(&fs::read(path)?) {
+                Ok(parsed) => {
+                    found = Some(parsed);
+                    break;
+                }
+                Err(e) => {
+                    first_error.get_or_insert(e);
+                }
+            }
+        }
+        let Some(parsed) = found else {
+            return Err(first_error.unwrap_or(Error::BadHeader("no readable vault header")));
         };
-        let first_bytes = fs::read(first)?;
-        let parsed = format::parse_header(&first_bytes)?;
         let key = crypto::derive_key(passphrase, &parsed.salt, parsed.kdf)?;
         format::verify_key(&parsed, &key)?;
         let header = parsed.raw;
