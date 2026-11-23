@@ -1,0 +1,10 @@
+--- android/app/src/main/AndroidManifest.xml
++++ android/app/src/main/AndroidManifest.xml
+@@ -15,4 +16,5 @@
+         <activity
+-            android:name=".MainActivity"
+-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode"
+ 
++            android:name=".NotesActivity"
++            android:theme="@style/AppTheme"
++            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize"
