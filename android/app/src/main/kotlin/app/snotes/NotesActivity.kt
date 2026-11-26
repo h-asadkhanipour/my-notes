@@ -2,12 +2,15 @@ package app.snotes
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -15,6 +18,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -22,27 +26,62 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
+import java.math.BigDecimal
+
+private const val SOURCE_URL = "https://github.com/h-asadkhanipour/my-notes"
+
+// Unsaved new notes are kept as encrypted notes in this reserved category.
+private const val DRAFT_CATEGORY = "Drafts"
+private const val DRAFT_HEADER = "Draft category: "
+private const val UNTITLED = "Untitled draft"
+private const val DRAFT_DELAY_MS = 10_000L
+
+private fun EditText.onChanged(action: () -> Unit) {
+    addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) {
+            action()
+        }
+    })
+}
 
 /**
-
  * The whole UI. It only shows what the Rust library returns and sends the user's
- * input back. Passphrases are never stored; the app locks itself whenever it
- * leaves the screen.
+ * input back. Passphrases are never stored in plain text; the app locks itself
+ * whenever it leaves the screen.
+ *
+ * Screens: unlock -> home (one tile per category) -> category (its notes, with a
+ * total for money categories) -> editor. Settings and About are reachable from
+ * the gear button, About also from the unlock screen.
+ *
+ * Drafts: while a new note is being written, its text is saved into the vault (so
+ * encrypted) a few seconds after the last keystroke and again when the app leaves
+ * the screen. Drafts show up as the "Drafts" tile after the next unlock.
  */
 class NotesActivity : Activity() {
 
     private lateinit var p: Palette
     private lateinit var ui: Ui
+    private lateinit var bio: Biometric
+    private lateinit var host: LinearLayout
+
+    private val handler = Handler(Looper.getMainLooper())
 
     private var busy = false
     private var onBack: (() -> Unit)? = null
+    private var autoPrompt: (() -> Unit)? = null
+
+    // Saves the draft of the editor that is on screen (new notes only).
+    private var editorFlush: (() -> Unit)? = null
 
     private var notes: List<NoteRow> = emptyList()
+    private var openCategory: String? = null
     private var query = ""
-    private var selectedCategory: String? = null
 
-    private lateinit var chipsRow: LinearLayout
-    private lateinit var cardsHost: LinearLayout
+    // Amounts of the open money category, filled in by a background thread.
+    private var amountInfo: AmountInfo? = null
+    private var screenId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,13 +92,26 @@ class NotesActivity : Activity() {
         )
         p = Palette.of(this)
         ui = Ui(this, p)
+        bio = Biometric(this)
         window.setBackgroundDrawable(ColorDrawable(p.bg))
         showUnlock()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Ask for the fingerprint as soon as the unlock screen is in front.
+        val go = autoPrompt
+        autoPrompt = null
+        go?.invoke()
+    }
+
     override fun onStop() {
         super.onStop()
+        // A phone call, another app, the screen turning off: keep what was typed,
+        // still encrypted, and only then lock.
+        editorFlush?.invoke()
         // Auto-lock: wipe the vault from memory and drop the note views.
+        bio.cancel()
         lockNow()
     }
 
@@ -73,12 +125,20 @@ class NotesActivity : Activity() {
 
     private fun dp(value: Int): Int = ui.dp(value)
 
+    private fun prefs() = getSharedPreferences("snotes", Context.MODE_PRIVATE)
+
+    private fun currentDir(): String =
+        prefs().getString("dir", null) ?: File(filesDir, "vault").absolutePath
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     @Suppress("DEPRECATION")
     private fun show(view: View) {
+        screenId++
+        handler.removeCallbacksAndMessages(null)
+        editorFlush = null
         setContentView(view)
         window.statusBarColor = p.bg
         window.navigationBarColor = p.bg
@@ -91,6 +151,22 @@ class NotesActivity : Activity() {
         setBackgroundColor(p.bg)
         isFillViewport = true
         addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
+    }
+
+    /** A scrolling screen with the round "+" button in the corner. */
+    private fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
+        val root = FrameLayout(this).apply { setBackgroundColor(p.bg) }
+        root.addView(
+            ScrollView(this).apply { addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) },
+            FrameLayout.LayoutParams(MATCH, MATCH),
+        )
+        root.addView(
+            ui.fab(fabAction),
+            FrameLayout.LayoutParams(dp(58), dp(58), Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(dp(20), dp(20), dp(20), dp(24))
+            },
+        )
+        return root
     }
 
     private fun centered(view: TextView): TextView = view.apply {
@@ -125,7 +201,8 @@ class NotesActivity : Activity() {
         }
         notes = emptyList()
         query = ""
-        selectedCategory = null
+        openCategory = null
+        amountInfo = null
         showUnlock()
     }
 
@@ -145,7 +222,101 @@ class NotesActivity : Activity() {
             showUnlock(e.message)
             return
         }
-        showList(warnings)
+        showBrowse(warnings)
+    }
+
+    private fun showBrowse(warnings: String = "") {
+        val cat = openCategory
+        if (cat != null && notes.any { it.category == cat }) {
+            showCategory(warnings)
+        } else {
+            openCategory = null
+            showHome(warnings)
+        }
+    }
+
+    private fun goHome() {
+        openCategory = null
+        query = ""
+        showHome("")
+    }
+
+    // ------------------------------------------------------------ fingerprint
+
+    private fun offerFingerprint(dir: String, pw: String) {
+        val prefs = prefs()
+        if (!bio.available() || bio.enabledFor(dir) || prefs.getBoolean("bio_declined", false)) return
+        AlertDialog.Builder(this)
+            .setTitle("Unlock with fingerprint?")
+            .setMessage(
+                "Your passphrase is stored on this phone, encrypted with a key that only your " +
+                    "fingerprint can open. The passphrase keeps working. Adding a new fingerprint " +
+                    "to the phone turns this off.",
+            )
+            .setPositiveButton("Turn on") { _, _ -> enableFingerprint(dir, pw) }
+            .setNegativeButton("Not now", null)
+            .setNeutralButton("Don't ask again") { _, _ ->
+                prefs.edit().putBoolean("bio_declined", true).apply()
+            }
+            .show()
+    }
+
+    private fun enableFingerprint(dir: String, pw: String) {
+        bio.enable(
+            pw,
+            dir,
+            onSuccess = { toast("Fingerprint unlock is on") },
+            onFail = { message -> if (message != null) toast(message) },
+        )
+    }
+
+    private fun showSettings() {
+        val dir = currentDir()
+        val items = ArrayList<String>()
+        val actions = ArrayList<() -> Unit>()
+        if (bio.available()) {
+            val enabled = bio.enabledFor(dir)
+            items.add(if (enabled) "Turn off fingerprint unlock" else "Turn on fingerprint unlock")
+            actions.add {
+                if (enabled) {
+                    bio.disable()
+                    toast("Fingerprint unlock is off")
+                } else {
+                    askPassphraseThenEnable(dir)
+                }
+            }
+        }
+        items.add("About")
+        actions.add { showAbout { showBrowse() } }
+        AlertDialog.Builder(this)
+            .setTitle("Settings")
+            .setItems(items.toTypedArray()) { _, which -> actions[which]() }
+            .show()
+    }
+
+    private fun askPassphraseThenEnable(dir: String) {
+        val field = ui.field("", "Passphrase", password = true)
+        val holder = FrameLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Confirm your passphrase")
+            .setView(holder)
+            .setPositiveButton("Continue") { _, _ ->
+                val pw = field.text.toString()
+                val device = prefs().getString("device", null) ?: "phone"
+                // Opening the vault again proves the passphrase is right before it is stored.
+                inBackground(
+                    work = { NativeVault.unlock(dir, device, pw) },
+                    done = {
+                        prefs().edit().putBoolean("bio_declined", false).apply()
+                        enableFingerprint(dir, pw)
+                    },
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ----------------------------------------------------------------- unlock
@@ -157,28 +328,25 @@ class NotesActivity : Activity() {
         deviceIn: String? = null,
     ) {
         onBack = null
-        val prefs = getSharedPreferences("snotes", Context.MODE_PRIVATE)
-        val dir0 = dirIn ?: prefs.getString("dir", null) ?: File(filesDir, "vault").absolutePath
+        autoPrompt = null
+        val prefs = prefs()
+        val dir0 = dirIn ?: currentDir()
         val dev0 = deviceIn ?: prefs.getString("device", null) ?: "phone"
         val create = createMode ?: !vaultExists(dir0)
+        val bioReady = !create && bio.available() && bio.enabledFor(dir0)
 
         val folder = ui.field(dir0, "Vault folder", fill = p.bg)
         val device = ui.field(dev0, "Device name", fill = p.bg)
         val pass = ui.field("", "Passphrase", password = true, fill = p.bg)
         val pass2 = ui.field("", "Repeat passphrase", password = true, fill = p.bg)
         val buttonLabel = if (create) "Create vault" else "Unlock"
-        var primaryRef: TextView? = null
+        var passButton: TextView? = null
 
-        fun go() {
+        fun submit(pw: String, viaFingerprint: Boolean) {
             val dir = folder.text.toString().trim()
             val dev = device.text.toString().trim()
-            val pw = pass.text.toString()
             if (dir.isEmpty() || dev.isEmpty() || pw.isEmpty()) {
                 toast("Folder, device name and passphrase are all required")
-                return
-            }
-            if (create && pw != pass2.text.toString()) {
-                toast("The two passphrases do not match")
                 return
             }
             if (needsAllFilesAccess(dir)) {
@@ -192,7 +360,7 @@ class NotesActivity : Activity() {
                 return
             }
             prefs.edit().putString("dir", dir).putString("device", dev).apply()
-            val button = primaryRef
+            val button = passButton
             button?.text = "Working…"
             button?.alpha = 0.6f
             inBackground(
@@ -207,8 +375,27 @@ class NotesActivity : Activity() {
                     pass.text.clear()
                     pass2.text.clear()
                     openList(warnings)
+                    if (!viaFingerprint) offerFingerprint(dir, pw)
                 },
             )
+        }
+
+        fun fingerprint() {
+            val dir = folder.text.toString().trim()
+            bio.unlock(
+                dir,
+                onSecret = { secret -> submit(secret, true) },
+                onFail = { m -> if (m != null) showUnlock(m) },
+            )
+        }
+
+        fun go() {
+            val pw = pass.text.toString()
+            if (create && pw != pass2.text.toString()) {
+                toast("The two passphrases do not match")
+                return
+            }
+            submit(pw, false)
         }
 
         val col = ui.column().apply {
@@ -235,10 +422,10 @@ class NotesActivity : Activity() {
         card.addView(ui.label(if (create) "Create your vault" else "Welcome back", 18f, bold = true))
         card.addView(
             ui.label(
-                if (create) {
-                    "Choose a long passphrase. It cannot be recovered if you forget it."
-                } else {
-                    "Enter your passphrase to unlock your notes."
+                when {
+                    create -> "Choose a long passphrase. It cannot be recovered if you forget it."
+                    bioReady -> "Use your fingerprint, or enter your passphrase."
+                    else -> "Enter your passphrase to unlock your notes."
                 },
                 14f,
                 p.muted,
@@ -259,9 +446,16 @@ class NotesActivity : Activity() {
         card.addView(advanced, ui.lp())
         col.addView(card, ui.lp())
 
-        val primary = ui.primaryButton(buttonLabel) { go() }
-        primaryRef = primary
-        col.addView(primary, ui.lp(top = 16))
+        if (bioReady) {
+            col.addView(ui.primaryButton("👆  Unlock with fingerprint") { fingerprint() }, ui.lp(top = 16))
+            val b = ui.outlineButton(buttonLabel) { go() }
+            passButton = b
+            col.addView(b, ui.lp(top = 10))
+        } else {
+            val b = ui.primaryButton(buttonLabel) { go() }
+            passButton = b
+            col.addView(b, ui.lp(top = 16))
+        }
         col.addView(
             ui.textButton(if (create) "I already have a vault" else "Create a new vault instead") {
                 showUnlock(null, !create, folder.text.toString().trim(), device.text.toString().trim())
@@ -274,134 +468,345 @@ class NotesActivity : Activity() {
             },
             ui.lp(),
         )
+        if (bioReady) {
+            col.addView(
+                ui.textButton("Turn off fingerprint unlock") {
+                    bio.disable()
+                    showUnlock()
+                },
+                ui.lp(),
+            )
+        }
+        col.addView(ui.textButton("About") { showAbout { showUnlock() } }, ui.lp())
+        show(scrolled(col))
+
+        autoPrompt = if (bioReady) {
+            { fingerprint() }
+        } else {
+            null
+        }
+    }
+
+    // ------------------------------------------------------------------ about
+
+    @Suppress("DEPRECATION")
+    private fun appVersion(): String =
+        (try {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        } catch (e: Exception) {
+            null
+        }) ?: "unknown"
+
+    private fun showAbout(back: () -> Unit) {
+        onBack = back
+        autoPrompt = null
+        val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
+
+        val header = ui.row()
+        header.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+        header.addView(ui.label("About", 28f, bold = true), ui.lp(width = 0, weight = 1f))
+        col.addView(header, ui.lp(bottom = 16))
+
+        col.addView(ui.label("Secure Notes", 22f, bold = true))
+        col.addView(ui.label("Version ${appVersion()}", 14f, p.muted), ui.lp(bottom = 16))
+
+        val open = ui.card()
+        open.addView(ui.label("Open source and free to use", 18f, bold = true))
+        open.addView(
+            ui.label(
+                "Secure Notes is free, and its source code is open. It is released under the " +
+                    "MIT licence: anyone may use, copy, change and share it at no cost.",
+                15f,
+            ),
+            ui.lp(top = 6),
+        )
+        open.addView(
+            ui.primaryButton("View the source code") {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
+                } catch (e: ActivityNotFoundException) {
+                    toast(SOURCE_URL)
+                }
+            },
+            ui.lp(top = 14),
+        )
+        col.addView(open, ui.lp(bottom = 12))
+
+        val privacy = ui.card()
+        privacy.addView(ui.label("Private by design", 18f, bold = true))
+        privacy.addView(
+            ui.label(
+                "• Your notes are encrypted on this phone with Argon2id and XChaCha20-Poly1305.\n" +
+                    "• The app has no internet permission. It never sends your notes anywhere, " +
+                    "and it has no ads, no tracking and no accounts.\n" +
+                    "• Syncing is done by a separate app of your choice, such as Syncthing, " +
+                    "which only copies the encrypted files.",
+                15f,
+            ),
+            ui.lp(top = 6),
+        )
+        col.addView(privacy, ui.lp(bottom = 12))
+
+        col.addView(
+            ui.banner("Pre-release software. It has not been reviewed by a security expert yet. Use fake data only."),
+            ui.lp(),
+        )
         show(scrolled(col))
     }
 
-    // ------------------------------------------------------------------- list
+    // ------------------------------------------------------------------- home
 
-    private fun showList(warnings: String) {
+    private fun header(title: String, subtitle: String, back: (() -> Unit)?): LinearLayout {
+        val row = ui.row()
+        if (back != null) {
+            row.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+        }
+        val titles = ui.column()
+        titles.addView(ui.label(title, 28f, bold = true))
+        titles.addView(ui.label(subtitle, 14f, p.muted))
+        row.addView(titles, ui.lp(width = 0, weight = 1f))
+        row.addView(ui.pill("⚙", filled = false) { showSettings() }, ui.lp(width = WRAP, end = 8))
+        row.addView(ui.pill("🔒 Lock", filled = false) { lockNow() }, ui.lp(width = WRAP))
+        return row
+    }
+
+    private fun searchField(onChange: () -> Unit): View {
+        val search = ui.field(query, "Search titles and categories")
+        search.onChanged {
+            query = search.text.toString()
+            onChange()
+        }
+        return search
+    }
+
+    private fun showHome(warnings: String) {
         onBack = null
-        val categories = notes.map { it.category }.distinct().sorted()
-        val selected = selectedCategory
-        if (selected != null && selected !in categories) selectedCategory = null
-
-        val root = FrameLayout(this).apply { setBackgroundColor(p.bg) }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
-        val header = ui.row()
-        val titles = ui.column()
-        titles.addView(ui.label("Notes", 28f, bold = true))
-        titles.addView(ui.label(if (notes.size == 1) "1 note" else "${notes.size} notes", 14f, p.muted))
-        header.addView(titles, ui.lp(width = 0, weight = 1f))
-        header.addView(ui.pill("🔒 Lock", filled = false) { lockNow() }, ui.lp(width = WRAP))
-        col.addView(header, ui.lp(bottom = 12))
+        val categories = notes.map { it.category }.distinct().size
+        val subtitle = "${notes.size} ${if (notes.size == 1) "note" else "notes"} · " +
+            "$categories ${if (categories == 1) "category" else "categories"}"
+        col.addView(header("Notes", subtitle, null), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
             col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
         }
+        val drafts = notes.count { it.category == DRAFT_CATEGORY }
+        if (drafts > 0) {
+            val text = if (drafts == 1) {
+                "You have 1 unsaved draft. Open the Drafts tile to continue it."
+            } else {
+                "You have $drafts unsaved drafts. Open the Drafts tile to continue them."
+            }
+            col.addView(ui.banner(text), ui.lp(bottom = 12))
+        }
         if (notes.any { it.conflict }) {
             col.addView(
-                ui.banner("Some notes were edited on two devices. Open a note marked CONFLICT to choose which version to keep."),
+                ui.banner("Some notes were edited on two devices. Open a tile marked CONFLICT to choose which version to keep."),
                 ui.lp(bottom = 12),
             )
         }
+        if (notes.isNotEmpty()) col.addView(searchField { fillHome() }, ui.lp(bottom = 12))
 
-        if (notes.isNotEmpty()) {
-            val search = ui.field(query, "Search titles and categories")
-            search.addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    query = s?.toString() ?: ""
-                    fillCards()
-                }
-            })
-            col.addView(search, ui.lp(bottom = 12))
-        }
-
-        val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        chipsRow = ui.row()
-        chipScroll.addView(chipsRow, FrameLayout.LayoutParams(WRAP, WRAP))
-        col.addView(chipScroll, ui.lp(bottom = 12))
-
-        cardsHost = ui.column()
-        col.addView(cardsHost, ui.lp())
-        fillChips()
-        fillCards()
-
-        val scroll = ScrollView(this).apply {
-            addView(col, FrameLayout.LayoutParams(MATCH, WRAP))
-        }
-        root.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
-        val fab = ui.fab { showEditor(null, "", "", "") }
-        root.addView(
-            fab,
-            FrameLayout.LayoutParams(dp(58), dp(58), Gravity.BOTTOM or Gravity.END).apply {
-                setMargins(dp(20), dp(20), dp(20), dp(24))
-            },
-        )
-        show(root)
+        host = ui.column()
+        col.addView(host, ui.lp())
+        fillHome()
+        show(screen(col) { showEditor(null, "", "", "") })
     }
 
-    private fun fillChips() {
-        chipsRow.removeAllViews()
-        val categories = notes.map { it.category }.distinct().sorted()
-        if (categories.size < 2) return
-        chipsRow.addView(
-            ui.chip("All", selectedCategory == null, p.primary) { selectCategory(null) },
-            ui.lp(width = WRAP, end = 8),
-        )
-        for (c in categories) {
-            val label = c.ifEmpty { "uncategorized" }
-            chipsRow.addView(
-                ui.chip(label, selectedCategory == c, p.accentFor(c)) { selectCategory(c) },
-                ui.lp(width = WRAP, end = 8),
-            )
-        }
-    }
-
-    private fun selectCategory(category: String?) {
-        selectedCategory = category
-        fillChips()
-        fillCards()
-    }
-
-    private fun fillCards() {
-        cardsHost.removeAllViews()
+    private fun fillHome() {
+        host.removeAllViews()
         if (notes.isEmpty()) {
-            cardsHost.addView(
-                ui.emptyState("No notes yet", "Tap + to write your first note."),
-                ui.lp(top = 24),
-            )
+            host.addView(ui.emptyState("No notes yet", "Tap + to write your first note."), ui.lp(top = 24))
             return
         }
         val q = query.trim().lowercase()
-        val visible = notes.filter { n ->
-            (selectedCategory == null || n.category == selectedCategory) &&
-                (q.isEmpty() || n.title.lowercase().contains(q) || n.category.lowercase().contains(q))
-        }
-        if (visible.isEmpty()) {
-            cardsHost.addView(
-                ui.emptyState("No matching notes", "Try a different search or category."),
-                ui.lp(top = 24),
-            )
+        if (q.isNotEmpty()) {
+            val hits = notes.filter {
+                it.title.lowercase().contains(q) || it.category.lowercase().contains(q)
+            }
+            if (hits.isEmpty()) {
+                host.addView(
+                    ui.emptyState("No matching notes", "Try a different search."),
+                    ui.lp(top = 24),
+                )
+            } else {
+                for (n in hits) host.addView(noteCard(n, true, null), ui.lp(bottom = 10))
+            }
             return
         }
-        for (n in visible) cardsHost.addView(noteCard(n), ui.lp(bottom = 10))
+
+        // The Drafts tile comes first, then the categories in alphabetical order.
+        val entries = notes.groupBy { it.category }.entries
+            .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
+        var i = 0
+        while (i < entries.size) {
+            val line = ui.row()
+            for (j in 0..1) {
+                val e = entries.getOrNull(i + j)
+                val start = if (j == 1) 6 else 0
+                val end = if (j == 0) 6 else 0
+                val params = ui.lp(width = 0, height = dp(132), start = start, end = end, weight = 1f)
+                if (e == null) {
+                    line.addView(View(this), params)
+                } else {
+                    val category = e.key
+                    line.addView(
+                        ui.tile(category, e.value.size, e.value.count { it.conflict }) {
+                            openCategory = category
+                            query = ""
+                            showBrowse()
+                        },
+                        params,
+                    )
+                }
+            }
+            host.addView(line, ui.lp(bottom = 12))
+            i += 2
+        }
     }
 
-    private fun noteCard(n: NoteRow): View {
-        val card = ui.card()
-        val top = ui.row()
-        top.addView(
-            ui.badge(n.category.ifEmpty { "uncategorized" }, p.accentFor(n.category)),
-            ui.lp(width = WRAP),
-        )
-        if (n.conflict) {
-            top.addView(ui.badge("CONFLICT", p.danger, p.danger), ui.lp(width = WRAP, start = 8))
+    // --------------------------------------------------------------- category
+
+    private fun showCategory(warnings: String) {
+        val cat = openCategory
+        if (cat == null) {
+            showHome(warnings)
+            return
         }
-        card.addView(top, ui.lp(bottom = 8))
-        card.addView(ui.label(n.title, 17f, bold = true))
+        onBack = { goHome() }
+        amountInfo = null
+        val inCat = notes.filter { it.category == cat }
+        val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
+
+        val subtitle = if (inCat.size == 1) "1 note" else "${inCat.size} notes"
+        col.addView(header(cat.ifEmpty { "uncategorized" }, subtitle, { goHome() }), ui.lp(bottom = 12))
+
+        if (warnings.isNotEmpty()) {
+            col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
+        }
+        if (cat == DRAFT_CATEGORY) {
+            col.addView(
+                ui.banner("Drafts are notes you did not save. Open one to continue it."),
+                ui.lp(bottom = 12),
+            )
+        }
+        if (inCat.any { it.conflict }) {
+            col.addView(
+                ui.banner("Open a note marked CONFLICT to choose which version to keep."),
+                ui.lp(bottom = 12),
+            )
+        }
+        col.addView(searchField { fillCategory(inCat) }, ui.lp(bottom = 12))
+
+        host = ui.column()
+        col.addView(host, ui.lp())
+        fillCategory(inCat)
+        show(screen(col) { showEditor(null, if (cat == DRAFT_CATEGORY) "" else cat, "", "") })
+        if (isMoneyCategory(cat)) loadAmounts(inCat, screenId)
+    }
+
+    /** Reads the amount of every note of a money category, off the UI thread. */
+    private fun loadAmounts(inCat: List<NoteRow>, token: Int) {
+        val ids = inCat.filter { !it.conflict }.map { it.id }
+        Thread {
+            val found = HashMap<String, BigDecimal>()
+            try {
+                for (id in ids) {
+                    val versions = NativeVault.show(id)
+                    if (versions.size == 1 && !versions[0].deleted) {
+                        val amount = parseAmount(splitAmount(versions[0].body).amount)
+                        if (amount != null) found[id] = amount
+                    }
+                }
+            } catch (e: Exception) {
+                // The vault was locked while reading; the unlock screen is already showing.
+                return@Thread
+            }
+            runOnUiThread {
+                if (token == screenId) {
+                    amountInfo = AmountInfo(found)
+                    fillCategory(inCat)
+                }
+            }
+        }.start()
+    }
+
+    private fun fillCategory(inCat: List<NoteRow>) {
+        host.removeAllViews()
+        val q = query.trim().lowercase()
+        val visible = inCat.filter { q.isEmpty() || it.title.lowercase().contains(q) }
+        val money = openCategory?.let { isMoneyCategory(it) } == true
+        if (money) host.addView(totalCard(visible, q.isNotEmpty()), ui.lp(bottom = 12))
+        if (visible.isEmpty()) {
+            host.addView(ui.emptyState("No matching notes", "Try a different search."), ui.lp(top = 12))
+            return
+        }
+        for (n in visible) {
+            val amount = if (money) amountInfo?.amounts?.get(n.id) else null
+            host.addView(noteCard(n, false, amount), ui.lp(bottom = 10))
+        }
+    }
+
+    private fun totalCard(visible: List<NoteRow>, filtered: Boolean): View {
+        val card = ui.card()
+        card.addView(ui.label(if (filtered) "Total of matching notes" else "Total", 13f, p.muted))
+        val info = amountInfo
+        if (info == null) {
+            card.addView(ui.label("Adding up…", 16f, p.muted), ui.lp(top = 4))
+            return card
+        }
+        var total = BigDecimal.ZERO
+        var counted = 0
+        for (n in visible) {
+            val amount = info.amounts[n.id]
+            if (amount != null) {
+                total = total.add(amount)
+                counted++
+            }
+        }
+        card.addView(ui.label(formatAmount(total), 30f, p.primary, bold = true), ui.lp(top = 4))
+        val without = visible.size - counted
+        if (without > 0) {
+            card.addView(
+                ui.label(
+                    "$without of ${visible.size} notes are not counted (no amount, or in conflict).",
+                    13f,
+                    p.muted,
+                ),
+                ui.lp(top = 4),
+            )
+        }
+        return card
+    }
+
+    private fun noteCard(n: NoteRow, withCategory: Boolean, amount: BigDecimal?): View {
+        val card = ui.card()
+        if (withCategory || n.conflict) {
+            val top = ui.row()
+            if (withCategory) {
+                top.addView(
+                    ui.badge(n.category.ifEmpty { "uncategorized" }, p.accentFor(n.category)),
+                    ui.lp(width = WRAP),
+                )
+            }
+            if (n.conflict) {
+                top.addView(
+                    ui.badge("CONFLICT", p.danger, p.danger),
+                    ui.lp(width = WRAP, start = if (withCategory) 8 else 0),
+                )
+            }
+            card.addView(top, ui.lp(bottom = 8))
+        }
+        val line = ui.row()
+        line.addView(ui.label(n.title, 17f, bold = true), ui.lp(width = 0, weight = 1f))
+        if (amount != null) {
+            line.addView(
+                ui.label(formatAmount(amount), 17f, p.primary, bold = true),
+                ui.lp(width = WRAP, start = 12),
+            )
+        }
+        card.addView(line, ui.lp())
         card.setOnClickListener { showNote(n.id) }
         ui.ripple(card, 16)
         return card
@@ -416,49 +821,178 @@ class NotesActivity : Activity() {
         }
         if (versions.size == 1 && !versions[0].deleted) {
             val v = versions[0]
-            showEditor(id, v.category, v.title, v.body)
+            if (v.category == DRAFT_CATEGORY) {
+                openDraft(id, v)
+            } else {
+                showEditor(id, v.category, v.title, v.body)
+            }
         } else {
             showConflict(id, versions)
         }
     }
 
+    /** Opens a draft in the editor as a new note. Saving it removes the draft. */
+    private fun openDraft(id: String, v: Version) {
+        val nl = v.body.indexOf('\n')
+        val first = if (nl < 0) v.body else v.body.substring(0, nl)
+        val hasHeader = first.startsWith(DRAFT_HEADER)
+        val category = if (hasHeader) first.substring(DRAFT_HEADER.length).trim() else ""
+        val body = when {
+            !hasHeader -> v.body
+            nl < 0 -> ""
+            else -> v.body.substring(nl + 1)
+        }
+        val title = if (v.title == UNTITLED) "" else v.title
+        showEditor(null, category, title, body, id)
+    }
+
     // ----------------------------------------------------------------- editor
 
-    private fun showEditor(id: String?, category: String, title: String, body: String) {
+    /**
+     * [id] is the note being edited, or null for a new note. [draft] is the id of the
+     * draft note this editor was opened from, if any.
+     */
+    private fun showEditor(id: String?, category: String, title: String, body: String, draft: String? = null) {
+        val split = splitAmount(body)
         val cat = ui.field(category, "Category")
         val ttl = ui.field(title, "Title")
-        val bod = ui.field(body, "Write your note…", multiline = true)
+        val amt = ui.field(split.amount, "Amount (numbers only)")
+        val bod = ui.field(split.text, "Write your note…", multiline = true)
+
+        // The amount field only appears for money categories such as expenses and rent.
+        val amtBox = ui.column()
+        amtBox.addView(ui.label("Amount", 13f, p.muted), ui.lp(bottom = 4))
+        amtBox.addView(amt, ui.lp(bottom = 16))
+        fun syncAmount() {
+            amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
+        }
+        syncAmount()
+
+        // ---- drafts (new notes only)
+        var draftId: String? = draft
+        var saved = false
+
+        fun sig(): String = listOf(
+            cat.text.toString(),
+            ttl.text.toString(),
+            amt.text.toString().trim(),
+            bod.text.toString(),
+        ).joinToString("\u0000")
+
+        var lastDraft = sig()
+
+        fun flushDraft() {
+            if (id != null || saved) return
+            val now = sig()
+            if (now == lastDraft) return
+            val t = ttl.text.toString().trim()
+            val a = amt.text.toString().trim()
+            val b = bod.text.toString()
+            try {
+                val current = draftId
+                if (t.isEmpty() && a.isEmpty() && b.isBlank()) {
+                    // Everything was erased: nothing is worth keeping.
+                    if (current != null) NativeVault.delete(current)
+                    draftId = null
+                } else {
+                    val text = DRAFT_HEADER + cat.text.toString().trim() + "\n" + joinAmount(a, b)
+                    val name = t.ifEmpty { UNTITLED }
+                    if (current == null) {
+                        draftId = NativeVault.add(DRAFT_CATEGORY, name, text)
+                    } else {
+                        NativeVault.edit(current, DRAFT_CATEGORY, name, text)
+                    }
+                }
+                lastDraft = now
+            } catch (e: Exception) {
+                // The vault is locked, or the draft is in conflict: the draft is not updated.
+            }
+        }
+
+        val tick = Runnable { flushDraft() }
+        fun schedule() {
+            if (id != null) return
+            handler.removeCallbacks(tick)
+            handler.postDelayed(tick, DRAFT_DELAY_MS)
+        }
+
+        cat.onChanged {
+            syncAmount()
+            schedule()
+        }
+        ttl.onChanged { schedule() }
+        amt.onChanged { schedule() }
+        bod.onChanged { schedule() }
 
         fun changed(): Boolean =
-            cat.text.toString() != category || ttl.text.toString() != title || bod.text.toString() != body
+            cat.text.toString() != category ||
+                ttl.text.toString() != title ||
+                amt.text.toString().trim() != split.amount.trim() ||
+                bod.text.toString() != split.text
 
         fun leave() {
             if (!changed()) {
-                showList("")
+                showBrowse()
                 return
             }
-            AlertDialog.Builder(this)
-                .setMessage("Discard your changes?")
-                .setPositiveButton("Discard") { _, _ -> showList("") }
-                .setNegativeButton("Keep editing", null)
-                .show()
+            val dialog = AlertDialog.Builder(this)
+            if (id == null) {
+                dialog.setMessage("You did not save this note. Keep it as a draft?")
+                dialog.setPositiveButton("Keep draft") { _, _ ->
+                    flushDraft()
+                    showBrowse()
+                }
+                dialog.setNegativeButton("Discard") { _, _ ->
+                    saved = true
+                    draftId?.let { d -> runCatching { NativeVault.delete(d) } }
+                    showBrowse()
+                }
+                dialog.setNeutralButton("Keep editing", null)
+            } else {
+                dialog.setMessage("Discard your changes?")
+                dialog.setPositiveButton("Discard") { _, _ -> showBrowse() }
+                dialog.setNegativeButton("Keep editing", null)
+            }
+            dialog.show()
         }
 
         fun save() {
             val c = cat.text.toString().trim()
             val t = ttl.text.toString().trim()
-            val b = bod.text.toString()
+            val a = amt.text.toString().trim()
+            val b = joinAmount(a, bod.text.toString())
             if (c.isEmpty() || t.isEmpty()) {
                 toast("Category and title are required")
                 return
             }
+            if (c.equals(DRAFT_CATEGORY, ignoreCase = true)) {
+                toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts. Choose another category.")
+                return
+            }
+            if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
+                toast("The amount must be a number, for example 125000")
+                return
+            }
+            saved = true
             inBackground(
                 work = { if (id == null) NativeVault.add(c, t, b) else NativeVault.edit(id, c, t, b) },
-                done = { openList("") },
+                onFail = { saved = false },
+                done = {
+                    // The note is safe now, so its draft is no longer needed.
+                    draftId?.let { d -> runCatching { NativeVault.delete(d) } }
+                    openCategory = c
+                    openList("")
+                },
             )
         }
 
         onBack = { leave() }
+
+        val heading = when {
+            id != null -> "Edit note"
+            draft != null -> "Draft"
+            else -> "New note"
+        }
 
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
@@ -466,13 +1000,13 @@ class NotesActivity : Activity() {
         header.addView(View(this), ui.lp(width = 0, height = 1, weight = 1f))
         header.addView(ui.pill("Save", filled = true) { save() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
-        col.addView(ui.label(if (id == null) "New note" else "Edit note", 28f, bold = true), ui.lp(bottom = 16))
+        col.addView(ui.label(heading, 28f, bold = true), ui.lp(bottom = 16))
 
         col.addView(ui.label("Category", 13f, p.muted), ui.lp(bottom = 4))
         col.addView(cat, ui.lp())
 
         val suggestions = (listOf("cards", "expenses", "rent", "todo") + notes.map { it.category })
-            .filter { it.isNotEmpty() }
+            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val chipRow = ui.row()
@@ -490,11 +1024,38 @@ class NotesActivity : Activity() {
 
         col.addView(ui.label("Title", 13f, p.muted), ui.lp(bottom = 4))
         col.addView(ttl, ui.lp(bottom = 16))
+        col.addView(amtBox, ui.lp())
         col.addView(ui.label("Note", 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())
 
         if (id != null) col.addView(ui.dangerButton("Delete note") { confirmDelete(id) }, ui.lp(top = 24))
+        if (draft != null) {
+            col.addView(
+                ui.dangerButton("Delete draft") {
+                    AlertDialog.Builder(this)
+                        .setMessage("Delete this draft?")
+                        .setPositiveButton("Delete") { _, _ ->
+                            val d = draftId
+                            saved = true
+                            if (d != null) {
+                                inBackground(
+                                    work = { NativeVault.delete(d) },
+                                    onFail = { saved = false },
+                                    done = { openList("") },
+                                )
+                            } else {
+                                openList("")
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                },
+                ui.lp(top = 24),
+            )
+        }
         show(scrolled(col))
+        // Set after show(), which clears it: leaving the screen saves the draft first.
+        if (id == null) editorFlush = { flushDraft() }
     }
 
     private fun confirmDelete(id: String) {
@@ -510,10 +1071,10 @@ class NotesActivity : Activity() {
     // --------------------------------------------------------------- conflict
 
     private fun showConflict(id: String, versions: List<Version>) {
-        onBack = { showList("") }
+        onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill("Back", filled = false) { showList("") }, ui.lp(width = WRAP))
+        header.addView(ui.pill("Back", filled = false) { showBrowse() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
         col.addView(ui.label("Conflict", 28f, bold = true))
         col.addView(

@@ -1,6 +1,8 @@
 # Secure Notes
 
-An encrypted notes vault written in Rust. The working name is "Secure Notes"; the command-line tool is called `snotes`.
+An encrypted notes vault written in Rust, with a command-line tool (`snotes`) and an Android app.
+
+Open source and free to use, under the MIT licence (see `LICENSE`). The source code is at https://github.com/h-asadkhanipour/my-notes.
 
 **Pre-release software. Nobody else has reviewed the crypto or the file format yet. Use fake data only (for example the test card number 4111 1111 1111 1111) until the security review in `secure-notes-plan.md` (Stage 10) is finished.**
 
@@ -8,8 +10,8 @@ An encrypted notes vault written in Rust. The working name is "Secure Notes"; th
 
 - As simple and as sure as possible, with few dependencies.
 - Everything stored in plain files that are encrypted and authenticated, readable by anyone who follows `FORMAT.md`.
-- Works on Linux (and in Termux on Android).
-- Sync between devices by letting a file-sync tool such as Syncthing copy the vault folder. There is no sync code in this project.
+- Works on Linux, in Termux, and as an Android app.
+- Sync between devices by letting a file-sync tool such as Syncthing copy the vault folder. There is no sync code in this project, and the Android app has no internet permission.
 - Notes grouped by category (cards, household expenses, rent payments, to-do lists and so on).
 
 ## Status
@@ -18,9 +20,10 @@ Implemented:
 
 - `notes-core`: vault format version 1, encryption, merge logic, conflict detection.
 - `snotes`: command-line tool on top of the core.
-- 32 automated tests, clippy with warnings as errors, and `cargo audit` in CI.
+- `notes-android` and `android/`: Android app (thin Kotlin shell around the Rust core) with one tile per category, a list of notes per category, fingerprint unlock, an automatic total for money categories, search, light and dark mode, and an About page. See `android/README.md`.
+- Automated tests, clippy with warnings as errors, and `cargo audit` in CI. The APK is built by GitHub Actions.
 
-Not implemented yet: auto-lock, attachments, OCR of card photos, an Android app, log compaction, tested Syncthing sync. See section 9 of `secure-notes-plan.md` for the full list.
+Not implemented yet: attachments, OCR of card photos, log compaction, tested Syncthing sync, clipboard clearing. See section 9 of `secure-notes-plan.md` for the full list.
 
 ## How it works
 
@@ -39,6 +42,10 @@ What someone who only has the files can see: the format version, the Argon2id pa
 
 The exact layout is in `FORMAT.md`.
 
+## Amounts and totals
+
+In money categories (expenses, household expenses, rent, landlord payments, and their Persian names), a note has an amount. The app stores it as the first line of the note body, `Amount: 125000`, so the vault format does not change. The category screen adds the amounts up and shows the total; notes without an amount, and notes in conflict, are not counted. Persian digits and thousands separators are understood.
+
 ## Build and test
 
 You need a recent stable Rust toolchain.
@@ -49,9 +56,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo install --path notes-cli
 ```
 
-The last command installs the `snotes` binary.
+The last command installs the `snotes` binary. The Android app is built by GitHub Actions, see `android/README.md`.
 
-## Usage
+## Usage of snotes
 
 Every device needs its own name, and two devices must never share one. Set it once per shell:
 
@@ -82,11 +89,11 @@ Commands:
 | `export <file>` | write all current notes into one portable file |
 | `import <file>` | add the notes of an exported file |
 
-Ids are the first characters printed by `list` (at least 4). The vault folder is set with `--dir`; the default is `$XDG_DATA_HOME/snotes` or `~/.local/share/snotes`. Each command asks for the passphrase and exits afterwards, so nothing stays unlocked.
+Ids are the first characters printed by `list` (at least 4). The vault folder is set with `--dir`; the default is `$XDG_DATA_HOME/snotes` or `~/.local/share/snotes`. Each command asks for the passphrase on the terminal and exits afterwards, so nothing stays unlocked. The passphrase is read from the same input as a piped body, so use `--body` or type the body instead of piping it.
 
 ## Sync
 
-Point your sync tool at the vault folder on every device and give each device its own `--device` name. Syncing has not been tested end to end yet (Stage 6 of the plan). Until then, treat it as unproven and keep a backup made with `snotes export`.
+Point your sync tool at the vault folder on every device and give each device its own device name. Syncing has not been tested end to end yet (Stage 6 of the plan). Until then, treat it as unproven and keep a backup made with `snotes export`.
 
 ## Termux notes
 
@@ -96,14 +103,27 @@ Point your sync tool at the vault folder on every device and give each device it
 ## Repository layout
 
 ```
-notes-core/    library: crypto, file format, merge logic, vault
-notes-cli/     the snotes command-line tool
-FORMAT.md      specification of the vault file format
+notes-core/      library: crypto, file format, merge logic, vault
+notes-cli/       the snotes command-line tool
+notes-android/   JNI bridge between the Android app and notes-core
+android/         the Android app (Kotlin, plain Android views)
+FORMAT.md        specification of the vault file format
+LICENSE          MIT licence
 secure-notes-plan.md   decisions, features, learning checklist, status
-.github/workflows/ci.yml        tests, clippy and cargo audit on every push
-.github/workflows/android.yml   manual-only, to be rewritten for Stage 8
+.github/workflows/ci.yml           tests, clippy and cargo audit on every push
+.github/workflows/android-apk.yml  builds the debug APK
 ```
+
+## Maintainer notes
+
+The GitHub repository was created as private. To make the source code public, as the About page of the app says, run once:
+
+```
+gh repo edit h-asadkhanipour/my-notes --visibility public --accept-visibility-change-consequences
+```
+
+Check first that no real data and no secrets are in the history.
 
 ## License
 
-No license has been chosen yet, so all rights are reserved for now. The choice is listed as an open question in `secure-notes-plan.md`.
+MIT, see `LICENSE`.

@@ -1,6 +1,6 @@
 # Secure Notes for Android
 
-A thin Kotlin app around the Rust core. The app holds no rules and no secrets: it shows what the Rust library returns and passes the user's input back.
+A thin Kotlin app around the Rust core. The app holds no rules and no secrets of its own: it shows what the Rust library returns and passes the user's input back.
 
     Kotlin UI (plain Android views, no libraries)
             |  JNI
@@ -10,11 +10,19 @@ A thin Kotlin app around the Rust core. The app holds no rules and no secrets: i
             |
     vault-<device>.log files in a folder  <--- Syncthing copies the folder
 
-The Kotlin side is two files in `app/src/main/kotlin/app/snotes/`: `NativeVault.kt` (the bridge) and `MainActivity.kt` (the screens). The Rust bridge is in `../notes-android`.
+Kotlin files in `app/src/main/kotlin/app/snotes/`:
 
-## Status: not built yet
+- `NativeVault.kt`: the bridge to Rust.
+- `NotesActivity.kt`: the screens (unlock, home tiles, category, editor, conflict, about).
+- `Ui.kt`, `Tiles.kt`, `Theme.kt`: styled views and colors (light and dark).
+- `Biometric.kt`: fingerprint unlock.
+- `Money.kt`: amounts and totals for money categories.
 
-This code was written without a build environment. The Rust part has unit tests, but the Gradle project, the Kotlin code and the CI workflow have never been run. Expect to fix a few errors on the first build. Use fake data only (see the plan, Stage 10).
+The Rust bridge is in `../notes-android`.
+
+## Status
+
+Early and only partly tested on a real phone. Use fake data only (see the plan, Stage 10).
 
 ## Build with GitHub Actions
 
@@ -25,32 +33,61 @@ You do not build locally. In Termux, in the project folder:
     git commit -m "android app"
     git push
 
-The test run updates `Cargo.lock` with the new dependencies; commit it. The workflow `.github/workflows/android-apk.yml` runs on every push that touches `android/`, `notes-core/`, `notes-android/` or the Cargo files, and by hand with `gh workflow run android-apk.yml`.
+The workflow `.github/workflows/android-apk.yml` runs on every push that touches `android/`, `notes-core/`, `notes-android/` or the Cargo files, and by hand with `gh workflow run android-apk.yml`.
 
-Download and install the debug APK (debug builds are signed automatically):
+Download and install the debug APK:
 
-    gh run list
+    gh run list --workflow android-apk.yml --limit 2
     gh run download -n snotes-apk
-    termux-setup-storage
-    cp snotes-apk/*.apk ~/storage/downloads/
-    termux-open snotes-apk/app-debug.apk
+    mv app-debug.apk ~/storage/downloads/snotes.apk
 
-If the installer asks, allow installing unknown apps for Termux or your file manager.
+Then open `snotes.apk` from your file manager. Every build is signed with a new debug key, so uninstall the old app before installing a new build (this deletes the vault stored inside the app).
 
 ## Using the app
 
-- First start: enter a vault folder, a device name and a passphrase, then tap "Create new vault".
+- Home screen: one tile per category (cards, expenses, rent, todo, or any name you choose), with the number of notes. Tap a tile to see its notes. The search box on the home screen searches all notes.
+- The round + button adds a note. Inside a category it starts with that category filled in.
+- First start: enter a passphrase twice and tap "Create vault". Folder and device name are under "Vault folder & device".
 - The default folder is private to the app, so nothing else can read it, and Syncthing cannot see it either.
 - To sync with Syncthing, use a folder that Syncthing shares, for example `/storage/emulated/0/SecureNotes`. Android then asks for "All files access" for this app; allow it and tap the button again.
 - Every device needs its own device name (for example `phone` and `desktop`). Two devices with the same name would write the same file.
 - The app locks itself when it leaves the screen. To see notes that Syncthing delivered meanwhile, lock and unlock; unlocking reads all device files again.
 - If a note was edited on two devices, it is marked `[CONFLICT]`. Open it and choose the version to keep.
 - Screenshots and the recent-apps preview are blocked.
+- The gear button opens Settings (fingerprint on or off) and the About page, which says the app is open source and free to use.
 
-## Limits of this first version
+## Totals for money categories
 
-- No biometric unlock, clipboard clearing or separate CVV2 prompt yet (planned in Stage 8 of the plan).
-- No export, import or search in the app. Use the `snotes` command-line tool for those.
+In money categories (expenses, household expenses, rent, landlord payments, and their Persian names) a note has an Amount field. The amount is stored as the first line of the note body (`Amount: 125000`), so the vault format does not change. The category screen shows the total of all notes, or of the notes that match the search. Notes without an amount, and notes in conflict, are not counted. Persian digits and thousands separators are understood.
+
+## Drafts
+
+If you leave a new note without saving it (a phone call, another app, the screen turning off), the app keeps what you wrote as a draft:
+
+- The draft is saved a few seconds after your last keystroke, and again when the app leaves the screen, before it locks. It is stored in the vault, so it is encrypted like every other note.
+- After the next unlock, the home screen shows a "Drafts" tile and a banner. Open a draft to continue it. Saving it creates the real note and removes the draft.
+- Pressing Back on an unsaved new note asks: keep as draft, discard, or keep editing. "Delete draft" removes a draft for good.
+- "Drafts" is a reserved category name.
+- Only new notes get drafts. Unsaved changes to an existing note are not kept.
+- Each autosave adds a small record to your device's vault file, and old versions of a draft stay in the file (encrypted). There is no compaction yet.
+- A draft is not saved while the vault is locked, so nothing typed after the app locks is kept.
+
+## Fingerprint unlock
+
+After you unlock with the passphrase, the app offers to turn on fingerprint unlock. It can also be turned on or off later under the gear button.
+
+How it works: the passphrase is encrypted with an AES key that lives in the Android Keystore and can be used only right after a fingerprint check (a new check for every use). The app stores only the encrypted passphrase. Adding a new fingerprint to the phone destroys the key, so fingerprint unlock turns itself off and the passphrase is needed again.
+
+What this means:
+
+- The passphrase always keeps working, and it is the only way to unlock on a new phone or after the fingerprint key is lost.
+- Anyone who can make your finger touch the sensor can open the vault. Without fingerprint unlock, they would also need the passphrase.
+- A device with a compromised operating system can attack the Keystore. Leave fingerprint unlock off if your threat model includes that.
+- Fingerprint unlock is tied to one vault folder. If you switch folders, set it up again.
+
+## Limits of this version
+
+- No clipboard clearing or separate CVV2 prompt yet (planned in Stage 8 of the plan).
+- No export, import or search inside note text in the app. Use the `snotes` command-line tool for export and import. The app searches titles and categories only.
 - The passphrase passes through a Java string, which cannot be wiped from memory. The Rust copy is wiped. This is a known weakness of a Kotlin front end.
 - Only arm64 and 32-bit ARM phones are built. Android 11 or newer is required (minSdk 30).
-- No app icon yet.
