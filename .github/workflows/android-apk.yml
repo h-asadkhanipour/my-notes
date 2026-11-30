@@ -1,5 +1,8 @@
 name: Android APK
 
+# Development builds of the app. A debug build gets a new signing key on every run,
+# so Android will not install it over an older one. Releases are built by release.yml.
+
 on:
   push:
     branches: [main]
@@ -46,13 +49,18 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           cargo ndk -t arm64-v8a -t armeabi-v7a -o android/app/src/main/jniLibs build --release -p notes-android
 
+      - name: Work out the development version
+        run: |
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          echo "DEV_VERSION=${VERSION}-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
       - name: Build the debug APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -PversionName="$DEV_VERSION" assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,1 +1,6 @@
 /target
+
+# Signing keys must never be committed (see RELEASING.md).
+*.jks
+*.keystore
+*.p12

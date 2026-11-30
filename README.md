@@ -112,7 +112,13 @@ LICENSE          MIT licence
 secure-notes-plan.md   decisions, features, learning checklist, status
 .github/workflows/ci.yml           tests, clippy and cargo audit on every push
 .github/workflows/android-apk.yml  builds the debug APK
+.github/workflows/release.yml      builds the signed APK and publishes a GitHub release for a version tag
+RELEASING.md                       how versions, tags and releases work
 ```
+
+## Releases
+
+Releases are published on GitHub from version tags such as `v0.2.0`. See `RELEASING.md`. While the major version is 0, every release is marked as a pre-release.
 
 ## Maintainer notes
 
