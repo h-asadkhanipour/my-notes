@@ -8,8 +8,9 @@ import android.widget.LinearLayout
 fun categoryIcon(category: String): String = when (category.trim().lowercase()) {
     "drafts" -> "📝"
     "cards", "card", "credit cards", "credit card" -> "💳"
-    "expenses", "household", "household expenses" -> "🧾"
-    "rent", "landlord", "payments", "landlord payments" -> "🏠"
+    "receipts", "receipt", "رسید", "رسیدها" -> "🧾"
+    "expenses", "expense", "household", "household expenses" -> "💰"
+    "rent", "landlord", "payments", "landlord payments", "اجاره" -> "🏠"
     "todo", "to-do", "todos", "tasks" -> "✅"
     else -> "📁"
 }

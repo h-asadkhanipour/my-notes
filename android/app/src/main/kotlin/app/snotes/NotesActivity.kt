@@ -58,6 +58,9 @@ private fun EditText.onChanged(action: () -> Unit) {
  * Drafts: while a new note is being written, its text is saved into the vault (so
  * encrypted) a few seconds after the last keystroke and again when the app leaves
  * the screen. Drafts show up as the "Drafts" tile after the next unlock.
+ *
+ * Export: one note, or a whole category, can be written as a text file or a PDF
+ * into Downloads/SecureNotes. Those files are not encrypted, so the user confirms first.
  */
 class NotesActivity : Activity() {
 
@@ -239,6 +242,79 @@ class NotesActivity : Activity() {
         openCategory = null
         query = ""
         showHome("")
+    }
+
+    // ----------------------------------------------------------------- export
+
+    /** One dialog: the warning, then the format. The export itself runs in the background. */
+    private fun askExport(baseName: String, loader: () -> List<Line>) {
+        AlertDialog.Builder(this)
+            .setTitle("Export")
+            .setMessage(
+                "The exported file is NOT encrypted. Anyone who can open your Downloads folder " +
+                    "can read it. It is saved in Downloads/SecureNotes. Choose a format.",
+            )
+            .setPositiveButton("PDF") { _, _ -> runExport(baseName, true, loader) }
+            .setNegativeButton("Text") { _, _ -> runExport(baseName, false, loader) }
+            .setNeutralButton("Cancel", null)
+            .show()
+    }
+
+    private fun runExport(baseName: String, pdf: Boolean, loader: () -> List<Line>) {
+        inBackground(
+            work = { exportToDownloads(this, baseName, pdf, loader()) },
+            done = { folder -> toast("Saved to $folder") },
+        )
+    }
+
+    /** Reads every current version of every note of a category. Runs off the UI thread. */
+    private fun loadCategoryItems(category: String, inCat: List<NoteRow>): List<ExportItem> {
+        val money = isMoneyCategory(category)
+        val items = ArrayList<ExportItem>()
+        for (n in inCat) {
+            val versions = NativeVault.show(n.id)
+            versions.forEachIndexed { index, v ->
+                if (v.deleted) return@forEachIndexed
+                val split = if (money) splitAmount(v.body) else AmountSplit("", v.body)
+                val label = if (versions.size > 1) "CONFLICT: version ${index + 1} of ${versions.size}" else null
+                items.add(ExportItem(v.category, v.title, split.amount, split.text, label))
+            }
+        }
+        return items
+    }
+
+    // ------------------------------------------------------------ new category
+
+    private fun askNewCategory() {
+        val field = ui.field("", "Category name")
+        val holder = FrameLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("New category")
+            .setMessage("The category appears on the home screen when you save its first note.")
+            .setView(holder)
+            .setPositiveButton("Continue") { _, _ ->
+                val name = field.text.toString().trim()
+                when {
+                    name.isEmpty() -> toast("Give the category a name")
+                    name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
+                        toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts")
+                    else -> {
+                        val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
+                        if (existing != null) {
+                            openCategory = existing
+                            query = ""
+                            showBrowse()
+                        } else {
+                            showEditor(null, name, "", "")
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ------------------------------------------------------------ fingerprint
@@ -540,7 +616,8 @@ class NotesActivity : Activity() {
                     "• The app has no internet permission. It never sends your notes anywhere, " +
                     "and it has no ads, no tracking and no accounts.\n" +
                     "• Syncing is done by a separate app of your choice, such as Syncthing, " +
-                    "which only copies the encrypted files.",
+                    "which only copies the encrypted files.\n" +
+                    "• Files you export as text or PDF are not encrypted.",
                 15f,
             ),
             ui.lp(top = 6),
@@ -606,6 +683,7 @@ class NotesActivity : Activity() {
                 ui.lp(bottom = 12),
             )
         }
+        col.addView(ui.outlineButton("＋  New category") { askNewCategory() }, ui.lp(bottom = 12))
         if (notes.isNotEmpty()) col.addView(searchField { fillHome() }, ui.lp(bottom = 12))
 
         host = ui.column()
@@ -697,6 +775,14 @@ class NotesActivity : Activity() {
                 ui.lp(bottom = 12),
             )
         }
+        col.addView(
+            ui.outlineButton("Export this category (PDF / text)") {
+                askExport("category-" + safeName(cat, "category")) {
+                    buildCategoryLines(cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
+                }
+            },
+            ui.lp(bottom = 12),
+        )
         col.addView(searchField { fillCategory(inCat) }, ui.lp(bottom = 12))
 
         host = ui.column()
@@ -868,6 +954,14 @@ class NotesActivity : Activity() {
         }
         syncAmount()
 
+        // Receipts of payments made for other people get hints that fit them.
+        fun syncHints() {
+            val receipt = isReceiptCategory(cat.text.toString())
+            ttl.hint = if (receipt) "Title (for example: pharmacy, for Sara)" else "Title"
+            bod.hint = if (receipt) "Who you paid for, what for, and the date…" else "Write your note…"
+        }
+        syncHints()
+
         // ---- drafts (new notes only)
         var draftId: String? = draft
         var saved = false
@@ -918,6 +1012,7 @@ class NotesActivity : Activity() {
 
         cat.onChanged {
             syncAmount()
+            syncHints()
             schedule()
         }
         ttl.onChanged { schedule() }
@@ -1005,7 +1100,7 @@ class NotesActivity : Activity() {
         col.addView(ui.label("Category", 13f, p.muted), ui.lp(bottom = 4))
         col.addView(cat, ui.lp())
 
-        val suggestions = (listOf("cards", "expenses", "rent", "todo") + notes.map { it.category })
+        val suggestions = (listOf("cards", "expenses", "receipts", "rent", "todo") + notes.map { it.category })
             .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
@@ -1028,7 +1123,24 @@ class NotesActivity : Activity() {
         col.addView(ui.label("Note", 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())
 
-        if (id != null) col.addView(ui.dangerButton("Delete note") { confirmDelete(id) }, ui.lp(top = 24))
+        if (id != null) {
+            col.addView(
+                ui.outlineButton("Export this note (PDF / text)") {
+                    // Exports what is on the screen now, including edits not saved yet.
+                    val item = ExportItem(
+                        cat.text.toString().trim(),
+                        ttl.text.toString().trim(),
+                        amt.text.toString().trim(),
+                        bod.text.toString(),
+                        null,
+                    )
+                    val lines = buildNoteLines(item)
+                    askExport(safeName(item.title)) { lines }
+                },
+                ui.lp(top = 24),
+            )
+            col.addView(ui.dangerButton("Delete note") { confirmDelete(id) }, ui.lp(top = 12))
+        }
         if (draft != null) {
             col.addView(
                 ui.dangerButton("Delete draft") {

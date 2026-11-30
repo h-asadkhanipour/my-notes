@@ -2,6 +2,14 @@ package app.snotes
 
 import java.math.BigDecimal
 
+/** Receipts of payments made for other people. */
+private val RECEIPT_CATEGORIES = setOf(
+    "receipts",
+    "receipt",
+    "رسید",
+    "رسیدها",
+)
+
 /**
  * Notes in these categories carry an amount that the app adds up.
  * The amount is stored as the first line of the note body ("Amount: 125000"),
@@ -21,13 +29,15 @@ private val MONEY_CATEGORIES = setOf(
     "هزینه\u200cها",
     "هزینه\u200cهای خانه",
     "اجاره",
-)
+) + RECEIPT_CATEGORIES
 
 private const val AMOUNT_PREFIX = "amount:"
 private const val SEPARATORS = ",\u066C \u00A0\u200C"
 private val NUMBER = Regex("^-?[0-9]+(\\.[0-9]+)?$")
 
 fun isMoneyCategory(category: String): Boolean = category.trim().lowercase() in MONEY_CATEGORIES
+
+fun isReceiptCategory(category: String): Boolean = category.trim().lowercase() in RECEIPT_CATEGORIES
 
 /** A note body split into its amount text (may be empty) and the rest. */
 class AmountSplit(val amount: String, val text: String)
