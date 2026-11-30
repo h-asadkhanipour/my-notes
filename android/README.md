@@ -44,6 +44,15 @@ Download and install the debug APK:
 
 Then open `snotes.apk` from your file manager. Every build is signed with a new debug key, so uninstall the old app before installing a new build (this deletes the vault stored inside the app).
 
+## Sharing a receipt into the app
+
+When you pay in an online payment app or gateway and tap its Share button, "Secure Notes" now appears in the list of apps.
+
+- Text (for example a receipt shared as text): the app asks you to unlock, then opens a new note in the receipts category with the shared text filled in. Add the title, the amount and who it was for, then save. If you leave without saving, the text is kept as a draft.
+- Pictures, screenshots and PDF files: the app appears in the list too, but it cannot store them yet, because the vault has no attachments. It says so and offers a blank receipt note, so you can type the details. If the gateway lets you share the receipt as text, choose that.
+- The shared text is held only in memory until you unlock. If you do not unlock within two minutes, it is dropped.
+- Nothing is sent anywhere: the app has no internet permission.
+
 ## Using the app
 
 - Home screen: one tile per category (cards, expenses, receipts, rent, todo, or any name you choose), with the number of notes. Tap a tile to see its notes. The search box on the home screen searches all notes.

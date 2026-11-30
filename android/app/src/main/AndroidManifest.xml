@@ -16,15 +16,28 @@
         android:theme="@style/AppTheme">
 
         <!-- uiMode is left out of configChanges on purpose: when the phone switches
-             between day and night, the activity restarts and picks up the other palette. -->
+             between day and night, the activity restarts and picks up the other palette.
+             singleTask: a receipt shared from another app reaches the running app. -->
         <activity
             android:name=".NotesActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Share target: shows "Secure Notes" in the share list of other apps.
+                 Text is saved as a receipt note. Pictures and PDFs are accepted only
+                 so that the app can explain that it cannot store them yet. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
 

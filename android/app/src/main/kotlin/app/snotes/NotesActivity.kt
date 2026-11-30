@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -35,6 +36,21 @@ private const val DRAFT_CATEGORY = "Drafts"
 private const val DRAFT_HEADER = "Draft category: "
 private const val UNTITLED = "Untitled draft"
 private const val DRAFT_DELAY_MS = 10_000L
+
+// How long a shared receipt waits for the vault to be unlocked.
+private const val SHARE_TTL_MS = 120_000L
+
+/** Something another app shared into Secure Notes, for example a payment receipt. */
+private class Shared(val text: String, val subject: String, val hasFile: Boolean)
+
+private fun readShare(intent: Intent?): Shared? {
+    if (intent == null || intent.action != Intent.ACTION_SEND) return null
+    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().take(50_000)
+    val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+    val hasFile = intent.hasExtra(Intent.EXTRA_STREAM)
+    if (text.isBlank() && !hasFile) return null
+    return Shared(text, subject, hasFile)
+}
 
 private fun EditText.onChanged(action: () -> Unit) {
     addTextChangedListener(object : TextWatcher {
@@ -61,6 +77,9 @@ private fun EditText.onChanged(action: () -> Unit) {
  *
  * Export: one note, or a whole category, can be written as a text file or a PDF
  * into Downloads/SecureNotes. Those files are not encrypted, so the user confirms first.
+ *
+ * Sharing in: text shared from another app (a payment receipt, for example) waits in
+ * memory until the vault is unlocked, then opens as a new receipt note.
  */
 class NotesActivity : Activity() {
 
@@ -86,6 +105,10 @@ class NotesActivity : Activity() {
     private var amountInfo: AmountInfo? = null
     private var screenId = 0
 
+    // A receipt or text that another app shared in, waiting for the vault to be unlocked.
+    private var pendingShare: Shared? = null
+    private var sharedAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // No screenshots, and no preview in the recent-apps list.
@@ -97,7 +120,23 @@ class NotesActivity : Activity() {
         ui = Ui(this, p)
         bio = Biometric(this)
         window.setBackgroundDrawable(ColorDrawable(p.bg))
+        if (savedInstanceState == null) {
+            readShare(intent)?.let { share ->
+                pendingShare = share
+                sharedAt = SystemClock.elapsedRealtime()
+            }
+        }
         showUnlock()
+    }
+
+    /** Another app shared something while this one was already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val share = readShare(intent) ?: return
+        pendingShare = share
+        sharedAt = SystemClock.elapsedRealtime()
+        lockNow()
     }
 
     override fun onResume() {
@@ -225,7 +264,41 @@ class NotesActivity : Activity() {
             showUnlock(e.message)
             return
         }
+        val share = takeShare()
+        if (share != null) {
+            openShared(share)
+            return
+        }
         showBrowse(warnings)
+    }
+
+    private fun takeShare(): Shared? {
+        val share = pendingShare ?: return null
+        pendingShare = null
+        val fresh = SystemClock.elapsedRealtime() - sharedAt <= SHARE_TTL_MS
+        return if (fresh) share else null
+    }
+
+    /** Shows what another app shared: text becomes a new receipt note, files are explained. */
+    private fun openShared(share: Shared) {
+        val category = notes.firstOrNull { isReceiptCategory(it.category) }?.category ?: "receipts"
+        if (share.text.isBlank()) {
+            showBrowse()
+            AlertDialog.Builder(this)
+                .setTitle("Pictures and files cannot be saved yet")
+                .setMessage(
+                    "Secure Notes keeps text only. This receipt was shared as a picture or a file, " +
+                        "so it was not stored. You can write down its details as a note instead.",
+                )
+                .setPositiveButton("Write a note") { _, _ ->
+                    showEditor(null, category, share.subject.take(120), "")
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+        if (share.hasFile) toast("Only the text was kept. The attached picture cannot be saved yet.")
+        showEditor(null, category, share.subject.take(120), share.text, null, true)
     }
 
     private fun showBrowse(warnings: String = "") {
@@ -492,6 +565,9 @@ class NotesActivity : Activity() {
             ui.lp(top = 4, bottom = 16),
         )
         col.addView(ui.banner("Pre-release software: use fake data only."), ui.lp(bottom = 12))
+        if (pendingShare != null) {
+            col.addView(ui.banner("Unlock to save the shared receipt."), ui.lp(bottom = 12))
+        }
         if (message != null) col.addView(ui.banner(message, danger = true), ui.lp(bottom = 12))
 
         val card = ui.card()
@@ -937,8 +1013,17 @@ class NotesActivity : Activity() {
     /**
      * [id] is the note being edited, or null for a new note. [draft] is the id of the
      * draft note this editor was opened from, if any.
+     * [fromShare] is true when the text came from another app, so leaving the editor
+     * without saving still keeps it as a draft.
      */
-    private fun showEditor(id: String?, category: String, title: String, body: String, draft: String? = null) {
+    private fun showEditor(
+        id: String?,
+        category: String,
+        title: String,
+        body: String,
+        draft: String? = null,
+        fromShare: Boolean = false,
+    ) {
         val split = splitAmount(body)
         val cat = ui.field(category, "Category")
         val ttl = ui.field(title, "Title")
@@ -973,7 +1058,8 @@ class NotesActivity : Activity() {
             bod.text.toString(),
         ).joinToString("\u0000")
 
-        var lastDraft = sig()
+        // Text that came from another app counts as unsaved, so it is kept as a draft.
+        var lastDraft = if (fromShare) "" else sig()
 
         fun flushDraft() {
             if (id != null || saved) return
@@ -1018,9 +1104,12 @@ class NotesActivity : Activity() {
         ttl.onChanged { schedule() }
         amt.onChanged { schedule() }
         bod.onChanged { schedule() }
+        // The shared text is saved as a draft soon, even if nothing more is typed.
+        if (fromShare) schedule()
 
         fun changed(): Boolean =
-            cat.text.toString() != category ||
+            fromShare ||
+                cat.text.toString() != category ||
                 ttl.text.toString() != title ||
                 amt.text.toString().trim() != split.amount.trim() ||
                 bod.text.toString() != split.text
