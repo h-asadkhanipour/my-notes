@@ -47,7 +47,7 @@ jobs:
             echo "VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17

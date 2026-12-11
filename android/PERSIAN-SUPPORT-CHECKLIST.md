@@ -102,5 +102,8 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [x] Format rule: every version reads all older vault format versions; a change of FORMAT_VERSION (notes-core/src/format.rs) needs a migration that keeps the old data, and a test. Written in FORMAT.md.
 - [x] Golden vault test: notes-core/tests/golden_v1.rs opens the committed notes-core/tests/golden/v1/vault-golden.log (fake data, format version 1). Run the ignored generator test once, commit the file, never regenerate it. When FORMAT_VERSION changes, keep this file and add a new golden file for the new version.
 - [x] The generator was run once and the golden file is staged; all workspace tests pass (golden_v1_vault_still_opens included).
-- [ ] Commit and push notes-core/tests/golden/v1/vault-golden.log (it was added with git add -f), then check that the CI run is green.
+- [x] The golden file is committed and pushed, and the Android APK run (key compare, unit tests, signed debug APK) is green.
+- [x] The ci.yml run (cargo tests, clippy, cargo audit) of the same push is green too.
+- [x] setup-java moved from v4 to v5 in android-apk.yml and release.yml (the CI warning). Check that the next Android APK run is green.
+- [ ] Open: the same run warns that Node.js 20 is deprecated for actions/checkout@v4, upload-artifact@v4, setup-android@v3 and setup-gradle@v4; GitHub forces Node 24 for now, so only a warning. Update those actions in a later round when newer major versions exist.
 - [ ] Manual: install a new build over the old one without uninstalling; the vault, the language and fingerprint unlock still work.
