@@ -55,9 +55,9 @@ fun safeName(text: String, fallback: String = "note"): String {
 fun buildNoteLines(context: Context, item: ExportItem): List<Line> {
     val out = ArrayList<Line>()
     out.add(Line(item.title.ifEmpty { context.getString(R.string.export_no_title) }, Kind.TITLE))
-    out.add(Line(context.getString(R.string.export_category_line, item.category), Kind.META))
+    out.add(Line(context.getString(R.string.export_category_line, Lang.isolate(item.category)), Kind.META))
     if (item.amount.isNotEmpty()) {
-        out.add(Line(context.getString(R.string.export_amount_line, item.amount), Kind.META))
+        out.add(Line(context.getString(R.string.export_amount_line, Lang.isolate(item.amount)), Kind.META))
     }
     item.label?.let { out.add(Line(it, Kind.META)) }
     if (item.body.isNotBlank()) {
@@ -91,7 +91,12 @@ fun buildCategoryLines(context: Context, category: String, items: List<ExportIte
                 counted++
             }
         }
-        out.add(Line(context.getString(R.string.export_total, formatAmount(total)), Kind.TITLE))
+        out.add(
+            Line(
+                context.getString(R.string.export_total, Lang.isolate(formatAmount(total, Lang.current(context)))),
+                Kind.TITLE,
+            ),
+        )
         if (counted < items.size) {
             val lang = Lang.current(context)
             val without = Lang.localizeDigits((items.size - counted).toString(), lang)
@@ -103,7 +108,7 @@ fun buildCategoryLines(context: Context, category: String, items: List<ExportIte
         out.add(Line("", Kind.RULE))
         out.add(Line(item.title.ifEmpty { context.getString(R.string.export_no_title) }, Kind.TITLE))
         if (item.amount.isNotEmpty()) {
-            out.add(Line(context.getString(R.string.export_amount_line, item.amount), Kind.META))
+            out.add(Line(context.getString(R.string.export_amount_line, Lang.isolate(item.amount)), Kind.META))
         }
         item.label?.let { out.add(Line(it, Kind.META)) }
         if (item.body.isNotBlank()) {
@@ -138,7 +143,7 @@ private fun paintFor(kind: Kind): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).a
 }
 
 /** Lays the lines out on A4 pages. Persian and English paragraphs each get their own direction. */
-private class PdfWriter(private val doc: PdfDocument) {
+private class PdfWriter(private val doc: PdfDocument, private val rtl: Boolean) {
     private val pageW = 595
     private val pageH = 842
     private val margin = 48
@@ -186,7 +191,15 @@ private class PdfWriter(private val doc: PdfDocument) {
         val paint = paintFor(line.kind)
         val layout = StaticLayout.Builder.obtain(line.text, 0, line.text.length, paint, width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            // Interface lines (META) follow the app language; titles, headings and note
+            // bodies are user text and follow their first strong character.
+            .setTextDirection(
+                if (rtl && line.kind == Kind.META) {
+                    TextDirectionHeuristics.RTL
+                } else {
+                    TextDirectionHeuristics.FIRSTSTRONG_LTR
+                },
+            )
             .setLineSpacing(0f, 1.15f)
             .setIncludePad(false)
             .build()
@@ -212,10 +225,10 @@ private class PdfWriter(private val doc: PdfDocument) {
 
 }
 
-private fun writePdf(out: OutputStream, lines: List<Line>) {
+private fun writePdf(out: OutputStream, lines: List<Line>, rtl: Boolean) {
     val doc = PdfDocument()
     try {
-        PdfWriter(doc).render(lines)
+        PdfWriter(doc, rtl).render(lines)
         doc.writeTo(out)
     } finally {
         doc.close()
@@ -242,7 +255,11 @@ fun exportToDownloads(context: Context, baseName: String, pdf: Boolean, lines: L
         val stream = resolver.openOutputStream(uri)
             ?: throw IOException(context.getString(R.string.export_err_open))
         stream.use { out ->
-            if (pdf) writePdf(out, lines) else out.write(toText(lines).toByteArray(Charsets.UTF_8))
+            if (pdf) {
+                writePdf(out, lines, Lang.isRtl(Lang.current(context)))
+            } else {
+                out.write(toText(lines).toByteArray(Charsets.UTF_8))
+            }
         }
         val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
         resolver.update(uri, done, null, null)
