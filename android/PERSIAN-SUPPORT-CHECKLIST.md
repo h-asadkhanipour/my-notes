@@ -61,6 +61,7 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 
 ## D. Tests
 - [ ] Builds run only in CI: the repo has no gradlew and there is no local gradle, so every step is verified by the "Android APK" workflow run after pushing. Check the run is green before the next step.
+- [x] Dev APK install: development builds are signed with the release key (ANDROID_KEYSTORE_* secrets) and use the version code from Cargo.toml, so they install over the 0.2.0 release and over each other without uninstalling. The vault is in app-private storage (/data/user/0/app.snotes/files/vault), so the old random debug key had to be replaced. The one APK built before this change cannot be updated, do not install it.
 - [x] There is no Android test setup and CI runs only cargo plus the APK build. Default: put the pure logic (should the picker show, digit formatting) in plain Kotlin functions and add one test-only dependency, JUnit, in build.gradle.kts; if that is unwanted, rely on the manual tests below.
 - [x] Unit test: first-run decision (fresh install shows the picker, saved language or existing vault skips it).
 - [x] Unit test: digit formatting for en and fa, and amount parsing with Persian digits.

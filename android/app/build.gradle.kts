@@ -35,6 +35,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Development builds use the release key when the workflow provides it, so they
+            // install over a release build and over each other without uninstalling.
+            val debugSigning = signingConfigs.findByName("release")
+            if (debugSigning != null) signingConfig = debugSigning
+        }
         release {
             isMinifyEnabled = false
             val releaseSigning = signingConfigs.findByName("release")
