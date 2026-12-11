@@ -161,4 +161,6 @@
     <string name="err_wrong_passphrase">Wrong passphrase</string>
     <string name="err_io">I/O error: %1$s</string>
     <string name="err_unsupported_version">Unsupported vault format version %1$s</string>
+    <string name="err_control_chars">Text must not contain the control characters U+001E or U+001F</string>
+    <string name="err_damaged_own_file">This device\'s vault file is damaged, so writing is disabled. Restore it from another device or from a backup.</string>
 </resources>

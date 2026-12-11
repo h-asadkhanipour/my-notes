@@ -161,4 +161,6 @@
     <string name="err_wrong_passphrase">عبارت عبور نادرست است</string>
     <string name="err_io">خطای ورودی/خروجی: %1$s</string>
     <string name="err_unsupported_version">نسخه قالب گاوصندوق (%1$s) پشتیبانی نمی&#8204;شود</string>
+    <string name="err_control_chars">متن نباید شامل نویسه&#8204;های کنترلی U+001E یا U+001F باشد</string>
+    <string name="err_damaged_own_file">فایل گاوصندوق این دستگاه آسیب دیده است، بنابراین نوشتن غیرفعال شد. آن را از دستگاه دیگر یا از یک نسخه پشتیبان بازیابی کنید.</string>
 </resources>

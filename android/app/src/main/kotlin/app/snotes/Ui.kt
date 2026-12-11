@@ -78,7 +78,7 @@ class Ui(private val context: Context, val p: Palette) {
         size: Float = 15f,
         color: Int = p.text,
         bold: Boolean = false,
-        userText: Boolean = true,
+        userText: Boolean = false,
     ): TextView =
         TextView(context).apply {
             text = value
@@ -179,7 +179,7 @@ class Ui(private val context: Context, val p: Palette) {
             setOnClickListener { onClick() }
         }.also { ripple(it, 18) }
 
-    fun badge(value: String, accent: Int, textColor: Int = p.text, userText: Boolean = true): TextView =
+    fun badge(value: String, accent: Int, textColor: Int = p.text, userText: Boolean = false): TextView =
         TextView(context).apply {
             text = value
             textSize = 12f

@@ -16,6 +16,12 @@ fun friendlyMessage(context: Context, message: String): String {
             context.getString(R.string.err_vault_locked)
         message.equals("wrong passphrase", ignoreCase = true) ->
             context.getString(R.string.err_wrong_passphrase)
+        message.equals(
+            "text must not contain the control characters U+001E or U+001F",
+            ignoreCase = true,
+        ) -> context.getString(R.string.err_control_chars)
+        message.startsWith("this device's vault file is damaged", ignoreCase = true) ->
+            context.getString(R.string.err_damaged_own_file)
         message.startsWith(ioPrefix, ignoreCase = true) ->
             context.getString(R.string.err_io, Lang.isolate(message.substring(ioPrefix.length)))
         message.startsWith(versionPrefix, ignoreCase = true) ->

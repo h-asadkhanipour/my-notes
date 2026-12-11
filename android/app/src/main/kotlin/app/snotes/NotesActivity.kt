@@ -183,6 +183,9 @@ class NotesActivity : Activity() {
 
     private fun dp(value: Int): Int = ui.dp(value)
 
+    /** The back arrow points the other way in a right-to-left language. */
+    private fun backGlyph(): String = if (Lang.isRtl(Lang.current(this))) "›" else "‹"
+
     /** A whole number for display: Persian digits when the app language is Persian. */
     private fun num(n: Int): String = Lang.localizeDigits(n.toString(), Lang.current(this))
 
@@ -476,7 +479,7 @@ class NotesActivity : Activity() {
     }
 
     private fun askPassphraseThenEnable(dir: String) {
-        val field = ui.field("", getString(R.string.passphrase), password = true)
+        val field = ui.field("", getString(R.string.passphrase), password = true, ltr = true)
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
@@ -516,10 +519,10 @@ class NotesActivity : Activity() {
         val create = createMode ?: !vaultExists(dir0)
         val bioReady = !create && bio.available() && bio.enabledFor(dir0)
 
-        val folder = ui.field(dir0, getString(R.string.vault_folder), fill = p.bg)
-        val device = ui.field(dev0, getString(R.string.device_name), fill = p.bg)
-        val pass = ui.field("", getString(R.string.passphrase), password = true, fill = p.bg)
-        val pass2 = ui.field("", getString(R.string.repeat_passphrase), password = true, fill = p.bg)
+        val folder = ui.field(dir0, getString(R.string.vault_folder), fill = p.bg, ltr = true)
+        val device = ui.field(dev0, getString(R.string.device_name), fill = p.bg, ltr = true)
+        val pass = ui.field("", getString(R.string.passphrase), password = true, fill = p.bg, ltr = true)
+        val pass2 = ui.field("", getString(R.string.repeat_passphrase), password = true, fill = p.bg, ltr = true)
         val buttonLabel = getString(if (create) R.string.create_vault else R.string.unlock)
         var passButton: TextView? = null
 
@@ -704,7 +707,7 @@ class NotesActivity : Activity() {
         }
         if (back != null) {
             val top = ui.row()
-            top.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP))
+            top.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP))
             col.addView(top, ui.lp(bottom = 16))
         }
         col.addView(centered(ui.label(getString(R.string.choose_language), 24f, bold = true)))
@@ -740,7 +743,7 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
 
         val header = ui.row()
-        header.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+        header.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP, end = 12))
         header.addView(ui.label(getString(R.string.about), 28f, bold = true), ui.lp(width = 0, weight = 1f))
         col.addView(header, ui.lp(bottom = 16))
 
@@ -791,13 +794,18 @@ class NotesActivity : Activity() {
 
     // ------------------------------------------------------------------- home
 
-    private fun header(title: String, subtitle: String, back: (() -> Unit)?): LinearLayout {
+    private fun header(
+        title: String,
+        subtitle: String,
+        back: (() -> Unit)?,
+        userTitle: Boolean = false,
+    ): LinearLayout {
         val row = ui.row()
         if (back != null) {
-            row.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+            row.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP, end = 12))
         }
         val titles = ui.column()
-        titles.addView(ui.label(title, 28f, bold = true))
+        titles.addView(ui.label(title, 28f, bold = true, userText = userTitle))
         titles.addView(ui.label(subtitle, 14f, p.muted))
         row.addView(titles, ui.lp(width = 0, weight = 1f))
         row.addView(ui.pill("⚙", filled = false) { showSettings() }, ui.lp(width = WRAP, end = 8))
@@ -894,7 +902,12 @@ class NotesActivity : Activity() {
                 } else {
                     val category = e.key
                     line.addView(
-                        ui.tile(category, e.value.size, e.value.count { it.conflict }) {
+                        ui.tile(
+                            category,
+                            e.value.size,
+                            e.value.count { it.conflict },
+                            displayName = if (category == DRAFT_CATEGORY) displayCategory(category) else null,
+                        ) {
                             openCategory = category
                             query = ""
                             showBrowse()
@@ -922,7 +935,10 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
         val subtitle = resources.getQuantityString(R.plurals.notes_count, inCat.size, num(inCat.size))
-        col.addView(header(displayCategory(cat), subtitle, { goHome() }), ui.lp(bottom = 12))
+        col.addView(
+            header(displayCategory(cat), subtitle, { goHome() }, userTitle = cat != DRAFT_CATEGORY),
+            ui.lp(bottom = 12),
+        )
 
         if (warnings.isNotEmpty()) {
             col.addView(
@@ -1023,7 +1039,10 @@ class NotesActivity : Activity() {
                 counted++
             }
         }
-        card.addView(ui.label(formatAmount(total), 30f, p.primary, bold = true), ui.lp(top = 4))
+        card.addView(
+            ui.label(formatAmount(total, Lang.current(this)), 30f, p.primary, bold = true),
+            ui.lp(top = 4),
+        )
         val without = visible.size - counted
         if (without > 0) {
             card.addView(
@@ -1044,7 +1063,7 @@ class NotesActivity : Activity() {
             val top = ui.row()
             if (withCategory) {
                 top.addView(
-                    ui.badge(displayCategory(n.category), p.accentFor(n.category)),
+                    ui.badge(displayCategory(n.category), p.accentFor(n.category), userText = true),
                     ui.lp(width = WRAP),
                 )
             }
@@ -1057,10 +1076,10 @@ class NotesActivity : Activity() {
             card.addView(top, ui.lp(bottom = 8))
         }
         val line = ui.row()
-        line.addView(ui.label(n.title, 17f, bold = true), ui.lp(width = 0, weight = 1f))
+        line.addView(ui.label(n.title, 17f, bold = true, userText = true), ui.lp(width = 0, weight = 1f))
         if (amount != null) {
             line.addView(
-                ui.label(formatAmount(amount), 17f, p.primary, bold = true),
+                ui.label(formatAmount(amount, Lang.current(this)), 17f, p.primary, bold = true),
                 ui.lp(width = WRAP, start = 12),
             )
         }
@@ -1123,7 +1142,7 @@ class NotesActivity : Activity() {
         val split = splitAmount(body)
         val cat = ui.field(category, getString(R.string.field_category))
         val ttl = ui.field(title, getString(R.string.field_title))
-        val amt = ui.field(split.amount, getString(R.string.hint_amount))
+        val amt = ui.field(split.amount, getString(R.string.hint_amount), ltr = true)
         val bod = ui.field(split.text, getString(R.string.hint_note), multiline = true)
 
         // The amount field only appears for money categories such as expenses and rent.
@@ -1390,7 +1409,7 @@ class NotesActivity : Activity() {
                 ui.label(getString(R.string.version_edit, Lang.isolate(v.id.take(8)), counter), 13f, p.muted),
             )
             val content = if (v.deleted) getString(R.string.deleted_marker) else "${v.category} · ${v.title}\n\n${v.body}"
-            card.addView(ui.label(content, 16f), ui.lp(top = 8, bottom = 12))
+            card.addView(ui.label(content, 16f, userText = true), ui.lp(top = 8, bottom = 12))
             card.addView(
                 ui.primaryButton(getString(R.string.keep_this_version)) {
                     inBackground(work = { NativeVault.resolve(id, v.id) }, done = { openList("") })
