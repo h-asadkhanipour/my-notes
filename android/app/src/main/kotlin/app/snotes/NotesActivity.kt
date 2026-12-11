@@ -506,22 +506,22 @@ class NotesActivity : Activity() {
         val create = createMode ?: !vaultExists(dir0)
         val bioReady = !create && bio.available() && bio.enabledFor(dir0)
 
-        val folder = ui.field(dir0, "Vault folder", fill = p.bg)
-        val device = ui.field(dev0, "Device name", fill = p.bg)
-        val pass = ui.field("", "Passphrase", password = true, fill = p.bg)
-        val pass2 = ui.field("", "Repeat passphrase", password = true, fill = p.bg)
-        val buttonLabel = if (create) "Create vault" else "Unlock"
+        val folder = ui.field(dir0, getString(R.string.vault_folder), fill = p.bg)
+        val device = ui.field(dev0, getString(R.string.device_name), fill = p.bg)
+        val pass = ui.field("", getString(R.string.passphrase), password = true, fill = p.bg)
+        val pass2 = ui.field("", getString(R.string.repeat_passphrase), password = true, fill = p.bg)
+        val buttonLabel = getString(if (create) R.string.create_vault else R.string.unlock)
         var passButton: TextView? = null
 
         fun submit(pw: String, viaFingerprint: Boolean) {
             val dir = folder.text.toString().trim()
             val dev = device.text.toString().trim()
             if (dir.isEmpty() || dev.isEmpty() || pw.isEmpty()) {
-                toast("Folder, device name and passphrase are all required")
+                toast(getString(R.string.fields_required))
                 return
             }
             if (needsAllFilesAccess(dir)) {
-                toast("Allow \"All files access\" for this app, then come back and try again")
+                toast(getString(R.string.allow_all_files))
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -532,7 +532,7 @@ class NotesActivity : Activity() {
             }
             prefs.edit().putString("dir", dir).putString("device", dev).apply()
             val button = passButton
-            button?.text = "Working…"
+            button?.text = getString(R.string.working)
             button?.alpha = 0.6f
             inBackground(
                 work = {
@@ -563,7 +563,7 @@ class NotesActivity : Activity() {
         fun go() {
             val pw = pass.text.toString()
             if (create && pw != pass2.text.toString()) {
-                toast("The two passphrases do not match")
+                toast(getString(R.string.passphrases_mismatch))
                 return
             }
             submit(pw, false)
@@ -581,25 +581,27 @@ class NotesActivity : Activity() {
             background = ui.shape(p.primary, 24)
         }
         col.addView(badge, LinearLayout.LayoutParams(dp(76), dp(76)))
-        col.addView(centered(ui.label("Secure Notes", 28f, bold = true)), ui.lp(top = 16))
+        col.addView(centered(ui.label(getString(R.string.app_name), 28f, bold = true)), ui.lp(top = 16))
         col.addView(
-            centered(ui.label("Your notes, encrypted on this device.", 14f, p.muted)),
+            centered(ui.label(getString(R.string.tagline), 14f, p.muted)),
             ui.lp(top = 4, bottom = 16),
         )
-        col.addView(ui.banner("Pre-release software: use fake data only."), ui.lp(bottom = 12))
+        col.addView(ui.banner(getString(R.string.prerelease_fake)), ui.lp(bottom = 12))
         if (pendingShare != null) {
-            col.addView(ui.banner("Unlock to save the shared receipt."), ui.lp(bottom = 12))
+            col.addView(ui.banner(getString(R.string.unlock_to_save_receipt)), ui.lp(bottom = 12))
         }
         if (message != null) col.addView(ui.banner(message, danger = true), ui.lp(bottom = 12))
 
         val card = ui.card()
-        card.addView(ui.label(if (create) "Create your vault" else "Welcome back", 18f, bold = true))
+        card.addView(
+            ui.label(getString(if (create) R.string.create_your_vault else R.string.welcome_back), 18f, bold = true),
+        )
         card.addView(
             ui.label(
                 when {
-                    create -> "Choose a long passphrase. It cannot be recovered if you forget it."
-                    bioReady -> "Use your fingerprint, or enter your passphrase."
-                    else -> "Enter your passphrase to unlock your notes."
+                    create -> getString(R.string.create_hint)
+                    bioReady -> getString(R.string.bio_ready_hint)
+                    else -> getString(R.string.unlock_hint)
                 },
                 14f,
                 p.muted,
@@ -610,10 +612,10 @@ class NotesActivity : Activity() {
         if (create) card.addView(pass2, ui.lp(top = 10))
 
         val advanced = ui.column().apply { visibility = View.GONE }
-        advanced.addView(ui.label("Vault folder", 13f, p.muted), ui.lp(top = 14, bottom = 4))
+        advanced.addView(ui.label(getString(R.string.vault_folder), 13f, p.muted), ui.lp(top = 14, bottom = 4))
         advanced.addView(folder, ui.lp())
         advanced.addView(
-            ui.label("Device name (different on every device)", 13f, p.muted),
+            ui.label(getString(R.string.device_name_help), 13f, p.muted),
             ui.lp(top = 12, bottom = 4),
         )
         advanced.addView(device, ui.lp())
@@ -621,7 +623,10 @@ class NotesActivity : Activity() {
         col.addView(card, ui.lp())
 
         if (bioReady) {
-            col.addView(ui.primaryButton("👆  Unlock with fingerprint") { fingerprint() }, ui.lp(top = 16))
+            col.addView(
+                ui.primaryButton(getString(R.string.unlock_with_fingerprint)) { fingerprint() },
+                ui.lp(top = 16),
+            )
             val b = ui.outlineButton(buttonLabel) { go() }
             passButton = b
             col.addView(b, ui.lp(top = 10))
@@ -631,20 +636,20 @@ class NotesActivity : Activity() {
             col.addView(b, ui.lp(top = 16))
         }
         col.addView(
-            ui.textButton(if (create) "I already have a vault" else "Create a new vault instead") {
+            ui.textButton(getString(if (create) R.string.i_have_vault else R.string.create_new_vault)) {
                 showUnlock(null, !create, folder.text.toString().trim(), device.text.toString().trim())
             },
             ui.lp(top = 4),
         )
         col.addView(
-            ui.textButton("Vault folder & device") {
+            ui.textButton(getString(R.string.vault_folder_device)) {
                 advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             },
             ui.lp(),
         )
         if (bioReady) {
             col.addView(
-                ui.textButton("Turn off fingerprint unlock") {
+                ui.textButton(getString(R.string.turn_off_fingerprint)) {
                     bio.disable()
                     showUnlock()
                 },
@@ -652,7 +657,7 @@ class NotesActivity : Activity() {
             )
         }
         col.addView(ui.textButton(getString(R.string.language)) { showLanguagePicker { showUnlock() } }, ui.lp())
-        col.addView(ui.textButton("About") { showAbout { showUnlock() } }, ui.lp())
+        col.addView(ui.textButton(getString(R.string.about)) { showAbout { showUnlock() } }, ui.lp())
         show(scrolled(col))
 
         autoPrompt = if (bioReady) {
@@ -717,7 +722,7 @@ class NotesActivity : Activity() {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) {
             null
-        }) ?: "unknown"
+        }) ?: getString(R.string.unknown)
 
     private fun showAbout(back: () -> Unit) {
         onBack = back
@@ -726,24 +731,26 @@ class NotesActivity : Activity() {
 
         val header = ui.row()
         header.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
-        header.addView(ui.label("About", 28f, bold = true), ui.lp(width = 0, weight = 1f))
+        header.addView(ui.label(getString(R.string.about), 28f, bold = true), ui.lp(width = 0, weight = 1f))
         col.addView(header, ui.lp(bottom = 16))
 
-        col.addView(ui.label("Secure Notes", 22f, bold = true))
-        col.addView(ui.label("Version ${appVersion()}", 14f, p.muted), ui.lp(bottom = 16))
+        col.addView(ui.label(getString(R.string.app_name), 22f, bold = true))
+        col.addView(
+            ui.label(getString(R.string.version, Lang.isolate(appVersion())), 14f, p.muted),
+            ui.lp(bottom = 16),
+        )
 
         val open = ui.card()
-        open.addView(ui.label("Open source and free to use", 18f, bold = true))
+        open.addView(ui.label(getString(R.string.about_open_title), 18f, bold = true))
         open.addView(
             ui.label(
-                "Secure Notes is free, and its source code is open. It is released under the " +
-                    "MIT licence: anyone may use, copy, change and share it at no cost.",
+                getString(R.string.about_open_text),
                 15f,
             ),
             ui.lp(top = 6),
         )
         open.addView(
-            ui.primaryButton("View the source code") {
+            ui.primaryButton(getString(R.string.view_source)) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
                 } catch (e: ActivityNotFoundException) {
@@ -755,15 +762,10 @@ class NotesActivity : Activity() {
         col.addView(open, ui.lp(bottom = 12))
 
         val privacy = ui.card()
-        privacy.addView(ui.label("Private by design", 18f, bold = true))
+        privacy.addView(ui.label(getString(R.string.about_private_title), 18f, bold = true))
         privacy.addView(
             ui.label(
-                "• Your notes are encrypted on this phone with Argon2id and XChaCha20-Poly1305.\n" +
-                    "• The app has no internet permission. It never sends your notes anywhere, " +
-                    "and it has no ads, no tracking and no accounts.\n" +
-                    "• Syncing is done by a separate app of your choice, such as Syncthing, " +
-                    "which only copies the encrypted files.\n" +
-                    "• Files you export as text or PDF are not encrypted.",
+                getString(R.string.about_private_text),
                 15f,
             ),
             ui.lp(top = 6),
@@ -771,7 +773,7 @@ class NotesActivity : Activity() {
         col.addView(privacy, ui.lp(bottom = 12))
 
         col.addView(
-            ui.banner("Pre-release software. It has not been reviewed by a security expert yet. Use fake data only."),
+            ui.banner(getString(R.string.about_prerelease)),
             ui.lp(),
         )
         show(scrolled(col))
