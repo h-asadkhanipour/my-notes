@@ -183,6 +183,9 @@ class NotesActivity : Activity() {
 
     private fun dp(value: Int): Int = ui.dp(value)
 
+    /** A whole number for display: Persian digits when the app language is Persian. */
+    private fun num(n: Int): String = Lang.localizeDigits(n.toString(), Lang.current(this))
+
     private fun prefs() = getSharedPreferences("snotes", Context.MODE_PRIVATE)
 
     private fun currentDir(): String =
@@ -244,7 +247,7 @@ class NotesActivity : Activity() {
                     onSuccess = done,
                     onFailure = {
                         onFail()
-                        toast(it.message ?: "Something went wrong")
+                        toast(it.message ?: getString(R.string.something_went_wrong))
                     },
                 )
             }
@@ -306,19 +309,16 @@ class NotesActivity : Activity() {
         if (share.text.isBlank()) {
             showBrowse()
             AlertDialog.Builder(this)
-                .setTitle("Pictures and files cannot be saved yet")
-                .setMessage(
-                    "Secure Notes keeps text only. This receipt was shared as a picture or a file, " +
-                        "so it was not stored. You can write down its details as a note instead.",
-                )
-                .setPositiveButton("Write a note") { _, _ ->
+                .setTitle(getString(R.string.shared_file_title))
+                .setMessage(getString(R.string.shared_file_message))
+                .setPositiveButton(getString(R.string.write_a_note)) { _, _ ->
                     showEditor(null, category, share.subject.take(120), "")
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show()
             return
         }
-        if (share.hasFile) toast("Only the text was kept. The attached picture cannot be saved yet.")
+        if (share.hasFile) toast(getString(R.string.shared_text_only))
         showEditor(null, category, share.subject.take(120), share.text, null, true)
     }
 
@@ -343,21 +343,18 @@ class NotesActivity : Activity() {
     /** One dialog: the warning, then the format. The export itself runs in the background. */
     private fun askExport(baseName: String, loader: () -> List<Line>) {
         AlertDialog.Builder(this)
-            .setTitle("Export")
-            .setMessage(
-                "The exported file is NOT encrypted. Anyone who can open your Downloads folder " +
-                    "can read it. It is saved in Downloads/SecureNotes. Choose a format.",
-            )
-            .setPositiveButton("PDF") { _, _ -> runExport(baseName, true, loader) }
-            .setNegativeButton("Text") { _, _ -> runExport(baseName, false, loader) }
-            .setNeutralButton("Cancel", null)
+            .setTitle(getString(R.string.export))
+            .setMessage(getString(R.string.export_warning))
+            .setPositiveButton(getString(R.string.export_pdf)) { _, _ -> runExport(baseName, true, loader) }
+            .setNegativeButton(getString(R.string.export_text)) { _, _ -> runExport(baseName, false, loader) }
+            .setNeutralButton(getString(R.string.cancel), null)
             .show()
     }
 
     private fun runExport(baseName: String, pdf: Boolean, loader: () -> List<Line>) {
         inBackground(
             work = { exportToDownloads(this, baseName, pdf, loader()) },
-            done = { folder -> toast("Saved to $folder") },
+            done = { folder -> toast(getString(R.string.saved_to, Lang.isolate(folder))) },
         )
     }
 
@@ -370,7 +367,11 @@ class NotesActivity : Activity() {
             versions.forEachIndexed { index, v ->
                 if (v.deleted) return@forEachIndexed
                 val split = if (money) splitAmount(v.body) else AmountSplit("", v.body)
-                val label = if (versions.size > 1) "CONFLICT: version ${index + 1} of ${versions.size}" else null
+                val label = if (versions.size > 1) {
+                    getString(R.string.conflict_version, num(index + 1), num(versions.size))
+                } else {
+                    null
+                }
                 items.add(ExportItem(v.category, v.title, split.amount, split.text, label))
             }
         }
@@ -380,21 +381,21 @@ class NotesActivity : Activity() {
     // ------------------------------------------------------------ new category
 
     private fun askNewCategory() {
-        val field = ui.field("", "Category name")
+        val field = ui.field("", getString(R.string.category_name))
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle("New category")
-            .setMessage("The category appears on the home screen when you save its first note.")
+            .setTitle(getString(R.string.new_category))
+            .setMessage(getString(R.string.new_category_message))
             .setView(holder)
-            .setPositiveButton("Continue") { _, _ ->
+            .setPositiveButton(getString(R.string.continue_button)) { _, _ ->
                 val name = field.text.toString().trim()
                 when {
-                    name.isEmpty() -> toast("Give the category a name")
+                    name.isEmpty() -> toast(getString(R.string.give_category_name))
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
-                        toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts")
+                        toast(getString(R.string.reserved_draft, Lang.isolate(DRAFT_CATEGORY)))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -407,7 +408,7 @@ class NotesActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -417,15 +418,11 @@ class NotesActivity : Activity() {
         val prefs = prefs()
         if (!bio.available() || bio.enabledFor(dir) || prefs.getBoolean("bio_declined", false)) return
         AlertDialog.Builder(this)
-            .setTitle("Unlock with fingerprint?")
-            .setMessage(
-                "Your passphrase is stored on this phone, encrypted with a key that only your " +
-                    "fingerprint can open. The passphrase keeps working. Adding a new fingerprint " +
-                    "to the phone turns this off.",
-            )
-            .setPositiveButton("Turn on") { _, _ -> enableFingerprint(dir, pw) }
-            .setNegativeButton("Not now", null)
-            .setNeutralButton("Don't ask again") { _, _ ->
+            .setTitle(getString(R.string.fingerprint_offer_title))
+            .setMessage(getString(R.string.fingerprint_offer_message))
+            .setPositiveButton(getString(R.string.turn_on)) { _, _ -> enableFingerprint(dir, pw) }
+            .setNegativeButton(getString(R.string.not_now), null)
+            .setNeutralButton(getString(R.string.dont_ask_again)) { _, _ ->
                 prefs.edit().putBoolean("bio_declined", true).apply()
             }
             .show()
@@ -435,7 +432,7 @@ class NotesActivity : Activity() {
         bio.enable(
             pw,
             dir,
-            onSuccess = { toast("Fingerprint unlock is on") },
+            onSuccess = { toast(getString(R.string.fingerprint_on)) },
             onFail = { message -> if (message != null) toast(message) },
         )
     }
@@ -446,11 +443,13 @@ class NotesActivity : Activity() {
         val actions = ArrayList<() -> Unit>()
         if (bio.available()) {
             val enabled = bio.enabledFor(dir)
-            items.add(if (enabled) "Turn off fingerprint unlock" else "Turn on fingerprint unlock")
+            items.add(
+                getString(if (enabled) R.string.turn_off_fingerprint else R.string.turn_on_fingerprint),
+            )
             actions.add {
                 if (enabled) {
                     bio.disable()
-                    toast("Fingerprint unlock is off")
+                    toast(getString(R.string.fingerprint_off))
                 } else {
                     askPassphraseThenEnable(dir)
                 }
@@ -458,24 +457,24 @@ class NotesActivity : Activity() {
         }
         items.add(getString(R.string.language))
         actions.add { showLanguagePicker { showBrowse() } }
-        items.add("About")
+        items.add(getString(R.string.about))
         actions.add { showAbout { showBrowse() } }
         AlertDialog.Builder(this)
-            .setTitle("Settings")
+            .setTitle(getString(R.string.settings))
             .setItems(items.toTypedArray()) { _, which -> actions[which]() }
             .show()
     }
 
     private fun askPassphraseThenEnable(dir: String) {
-        val field = ui.field("", "Passphrase", password = true)
+        val field = ui.field("", getString(R.string.passphrase), password = true)
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle("Confirm your passphrase")
+            .setTitle(getString(R.string.confirm_passphrase))
             .setView(holder)
-            .setPositiveButton("Continue") { _, _ ->
+            .setPositiveButton(getString(R.string.continue_button)) { _, _ ->
                 val pw = field.text.toString()
                 val device = prefs().getString("device", null) ?: "phone"
                 // Opening the vault again proves the passphrase is right before it is stored.
@@ -487,7 +486,7 @@ class NotesActivity : Activity() {
                     },
                 )
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
