@@ -1,0 +1,89 @@
+# Persian (fa) language support: checklist
+
+Goal: Persian is a supported app language. The user picks it on the very first screen, before any vault exists. Status: exploration finished, ready to implement (see section F for the order). Nothing is implemented yet. Findings: the UI is built entirely in Kotlin (no layout XML, no res/values/strings.xml), there are no dependencies (no AndroidX AppCompat), minSdk is 30, and the manifest already has supportsRtl="true". User-visible English strings sit in NotesActivity.kt, Biometric.kt and Ui.kt, and more may be in Export.kt, Money.kt and the Rust bridge (to be checked).
+
+## A. Decisions (defaults used unless changed)
+- [x] Mechanism: no new dependency. Save the chosen language tag in SharedPreferences and wrap the base context with a Configuration for that locale in attachBaseContext of NotesActivity; recreate the activity after a change. (AppCompatDelegate.setApplicationLocales is not used because the project has no AndroidX dependencies, and LocaleManager needs API 33 while minSdk is 30.)
+- [ ] Languages offered: English (default) and Persian (fa). More can be added later by adding a values-xx folder.
+- [x] Language is stored outside the vault in plain app preferences, because it must be known before any vault or passphrase exists. It is not secret.
+- [x] The first-run picker is shown once, before vault creation. The language can be changed later in settings or on the About page.
+- [ ] Numbers: Persian digits in the UI when language is fa. Stored data (Amount: 125000) stays unchanged, so the vault format does not change.
+- [ ] Calendar: Gregorian only for now; Jalali dates are a separate feature.
+- [ ] Out of scope for now: the snotes command-line tool and the notes-core error texts stay English.
+- [x] Existing installs (no saved language, but a vault or a "dir" preference already exists) keep English and do not see the picker. They can change the language from the unlock screen or Settings.
+- [ ] Data that lives in the vault is never translated: the "Amount: " first line (AMOUNT_PREFIX in Money.kt), the "Drafts" category, the "Draft category: " header and the "Untitled draft" title (NotesActivity.kt). Only what is shown on screen is translated, through a display function.
+- [ ] Built-in category names (cards, expenses, receipts, rent, todo) are ordinary user data stored as typed. In Persian the suggestion chips offer the Persian names that Money.kt already knows, stored as Persian text.
+
+## B. Codebase exploration (what to find)
+- [x] Files: NotesActivity.kt (all screens, about 1300 lines, one Activity extending android.app.Activity, not AppCompat), Ui.kt, Tiles.kt, Theme.kt, Biometric.kt, Money.kt, Export.kt, NativeVault.kt. No layout XML and no strings.xml; res has only themes.xml, colors.xml and launcher icons.
+- [ ] Find every hardcoded user-visible string in Kotlin (setText, text =, toast, dialog titles, menu titles).
+- [x] Layout XML: none exists, the screens are built in Kotlin, so the work is in the .kt files (setContentDescription, hint and setText calls must be checked there too).
+- [ ] Find hardcoded strings in Kotlin that the first grep missed: hint =, contentDescription, string templates, button labels, labels passed to helper functions in Ui.kt.
+- [ ] Read res/values/strings.xml and see what already exists, including the Persian category names that the money-total logic understands.
+- [x] First screen: showUnlock() (create mode when no vault-*.log exists in the folder). It is called from onCreate, from lockNow(), and therefore on every onStop and onNewIntent. The language gate must sit in front of showUnlock, including the calls from lockNow.
+- [x] Manifest: supportsRtl is already true; android:label is hardcoded "Secure Notes"; one activity (singleTask) whose configChanges does not include locale or layoutDirection, so recreate() after a language change works; no locale config.
+- [x] build.gradle.kts: minSdk 30, compileSdk 34, no dependencies at all (so no JUnit either), no resource filters.
+- [x] Yes, English text crosses the bridge: api.rs returns "vault is locked", the control-character message, notes-core error texts (for example "wrong passphrase") and per-file warnings ("file: problem"). NativeVault.unwrap throws them as VaultException and NotesActivity shows them in toasts and banners. notes-core/src/error.rs also produces English texts: "i/o error: ...", "wrong passphrase", "not found: ...", "ambiguous id prefix: ...", "already exists: ...", "invalid input: ...", "bad vault header: ...", "unsupported vault format version N", a damaged-own-file message, and file problems in format.rs. Only the ones a user can realistically meet get a Persian string: wrong passphrase, vault is locked, damaged own file, unsupported version, i/o error prefix. Everything else is shown as it is.
+- [x] Biometric.kt has about 11 strings (prompt title, subtitle, negative button, and the error messages). It uses the activity as context, so getString there follows the app locale.
+- [x] About page: showAbout in NotesActivity.kt, about 10 strings, one block with bullets and "\n" line breaks.
+
+## C. Implementation
+- [x] android:supportsRtl="true" is already in the manifest.
+- [ ] No locales_config.xml: android:localeConfig works only on API 33+ and would add a second place to set the language. The in-app choice is the only source of truth.
+- [ ] Move all hardcoded strings into res/values/strings.xml (new file). Roughly 100 to 120 strings: NotesActivity.kt (screens, dialogs, toasts, banners, hints), Ui.kt ("Add note" content description, "+"), Tiles.kt ("uncategorized", "1 note"), Biometric.kt, Export.kt, and the manifest label.
+- [ ] Strings built from pieces become format strings with numbered placeholders (%1$s), so word order can change in Persian: note and category counts, "Version x · edit #n", "N of M notes are not counted", "Saved to X", "Total", "CONFLICT: version i of n", "Exported on".
+- [ ] Mixed-direction values (version ids, folder paths, numbers inside Persian sentences) are wrapped in Unicode isolates (U+2066 ... U+2069) so they do not reorder.
+- [ ] Add res/values-fa/strings.xml with the Persian translation of every string.
+- [ ] Biometric.kt, Export.kt (PDF and text headings) and the toasts and dialogs in NotesActivity.kt use getString too; strings used outside an activity get a Context parameter.
+- [ ] The hardcoded "Secure Notes" app label in the manifest moves to @string/app_name.
+- [ ] Use plurals (not string concatenation) for counts.
+- [x] Add a language picker screen (or dialog) shown on first launch before vault creation. Show each language in its own name: English, فارسی.
+- [x] The flag is the saved "lang" value in the existing "snotes" SharedPreferences; the picker is shown only when it is missing and this is a fresh install.
+- [x] Language gate: one function decides between picker and showUnlock, and lockNow() goes through it. Otherwise onStop (app in background on the picker) would skip the picker and show the create-vault screen.
+- [x] Apply the choice immediately: save the tag, then call recreate() so attachBaseContext applies the new locale.
+- [x] Add a language entry to Settings (showSettings) and a "Language" text button on the unlock screen, because Settings is only reachable after unlocking.
+- [x] recreate() runs onStop, which locks the vault, so changing the language from Settings means unlocking again. Accepted, to keep it simple.
+- [x] Edge case: after recreate(), onCreate skips readShare because savedInstanceState is not null, so a receipt shared before the first-run choice would be lost. Keep pendingShare across the recreate (for example in a companion field) or read the intent again.
+- [ ] Replace left/right with start/end in Kotlin view code (setMarginStart, setPaddingRelative, Gravity.START/END, compound drawables start/end).
+- [ ] There are no icon drawables. The back button is the text glyph "‹" (header() and showAbout in NotesActivity.kt); show "›" when the layout direction is RTL.
+- [ ] Already RTL-safe: Ui.lp uses marginStart/marginEnd, the FAB uses Gravity.END, the editor uses Gravity.START, tiles use start/end margins. Only the symmetric setPadding/setMargins calls remain, which need no change.
+- [ ] Ui.label and Ui.badge force TEXT_DIRECTION_FIRST_STRONG for every text. For interface text this is wrong when a Persian sentence starts with a Latin word, a digit or an emoji ("Secure Notes ..."). Add a parameter: interface text follows the locale direction, user content (titles, categories, note bodies, search field) keeps first-strong.
+- [ ] In Ui.field, force left-to-right for the passphrase, vault folder, device name and amount fields (all currently first-strong). Category, title and note fields stay first-strong.
+- [ ] Persian digits: formatAmount in Money.kt hardcodes ASCII digits and "," and is used by the total card, note cards and the export. Make the display locale-aware (NumberFormat for fa gives Persian digits with U+066C and U+066B, which parseAmount and asciiDigits already read). Counts in subtitles and tiles too.
+- [ ] Persian category names: categoryIcon in Tiles.kt knows only "رسید", "رسیدها" and "اجاره". Add the Persian names for cards, todo and expenses to it and to MONEY_CATEGORIES where missing.
+- [ ] Persian font: check that the system font renders well; bundle one only if it does not (MIT/OFL licence only).
+- [ ] Date and number formatting uses the app locale, not hardcoded patterns. Export.kt now() uses Locale.US with a Gregorian pattern; keep the Latin date, translate only its label.
+- [ ] Export.kt: buildNoteLines and buildCategoryLines have no Context. Add a Context (or a small strings object) parameter for "Category:", "Amount:", "Exported on", "Total:", "(no title)", "uncategorized", notes counts and the CONFLICT label. Check the PDF in Persian (StaticLayout uses FIRSTSTRONG_LTR).
+- [ ] The locale wrapper in attachBaseContext also calls Locale.setDefault, so SimpleDateFormat, lowercase() and NumberFormat use the same language. Search and category matching use lowercase(); check it is not locale-sensitive in a wrong way (use Locale.ROOT).
+- [ ] Rust core / JNI: English text does cross the bridge. Default: Kotlin maps the known fixed messages (vault is locked, wrong passphrase, the control-character message) by exact match to string resources and shows any other message as it is, so the Rust code and the vault format stay unchanged. Warnings ("file: problem") are shown as they are under a localized heading.
+- [ ] Also localize the fallback "Something went wrong" in inBackground.
+- [ ] Build config: nothing to filter (no libraries). Add a CI step that fails when values/strings.xml and values-fa/strings.xml do not have the same keys (lint MissingTranslation is not enforced because checkReleaseBuilds is false).
+
+## D. Tests
+- [ ] Builds run only in CI: the repo has no gradlew and there is no local gradle, so every step is verified by the "Android APK" workflow run after pushing. Check the run is green before the next step.
+- [ ] There is no Android test setup and CI runs only cargo plus the APK build. Default: put the pure logic (should the picker show, digit formatting) in plain Kotlin functions and add one test-only dependency, JUnit, in build.gradle.kts; if that is unwanted, rely on the manual tests below.
+- [ ] Unit test: first-run decision (fresh install shows the picker, saved language or existing vault skips it).
+- [ ] Unit test: digit formatting for en and fa, and amount parsing with Persian digits.
+- [ ] Manual: fresh install shows the picker before vault creation.
+- [ ] Manual: choose Persian, then the whole create-vault, unlock, category tiles, note list, note edit, search, conflict screen and About page are Persian and mirrored.
+- [ ] Manual: switch back to English at runtime, then restart the app and check the choice is remembered.
+- [ ] Manual: biometric prompt text is localized.
+- [ ] Manual: dark and light mode in RTL.
+- [ ] Manual: long Persian titles, mixed Persian/English text, and card numbers display correctly.
+- [ ] Manual: total for money categories shows the right sum in Persian digits.
+- [ ] Manual: an existing vault created in English still opens after the language changes (language never touches the vault).
+
+## E. Docs
+- [ ] README.md: mention Persian support under Status.
+- [ ] android/README.md: how to add a language, translation rules, RTL rules.
+- [ ] secure-notes-plan.md: add this feature and its status.
+- [ ] Ask for review of the Persian translations by a native reader before release.
+
+## F. Implementation order (one step per reply, each step builds and runs on its own)
+- [x] 1. Added res/values/strings.xml, res/values-fa/strings.xml and Lang.kt (saved language, locale wrapper for attachBaseContext, first-run decision, digit localizing, isolate helper); the manifest label uses @string/app_name. The strings files start with the app name and the language strings only: every later step adds the strings it uses, inserted before </resources> in both files. Nothing calls Lang yet, so there is no behaviour change.
+- [x] 2. NotesActivity: attachBaseContext, language gate in front of showUnlock and lockNow, the picker screen, the Language buttons (unlock screen and Settings).
+- [ ] 3. (Ui.kt done; next Tiles.kt, then Biometric.kt, Money.kt, NotesActivity.kt) Replace hardcoded strings with getString in NotesActivity.kt, Ui.kt, Tiles.kt, Biometric.kt, Money.kt display parts and the manifest label, one file per reply.
+- [ ] 4. Export.kt labels and Rust error mapping.
+- [ ] 5. RTL polish: back glyph, label and field directions, Persian digits, Persian category icons.
+- [ ] 6. CI key-compare step in .github/workflows/android-apk.yml, then docs (section E).
+- [ ] 7. Manual tests (section D) on a phone, then native review of the translations.

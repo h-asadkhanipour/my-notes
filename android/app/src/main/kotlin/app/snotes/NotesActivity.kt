@@ -109,6 +109,16 @@ class NotesActivity : Activity() {
     private var pendingShare: Shared? = null
     private var sharedAt = 0L
 
+    private companion object {
+        // Keeps a shared receipt alive across the recreate() that applies a new language.
+        private var carriedShare: Shared? = null
+        private var carriedAt = 0L
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // No screenshots, and no preview in the recent-apps list.
@@ -125,8 +135,14 @@ class NotesActivity : Activity() {
                 pendingShare = share
                 sharedAt = SystemClock.elapsedRealtime()
             }
+        } else {
+            carriedShare?.let { share ->
+                pendingShare = share
+                sharedAt = carriedAt
+            }
+            carriedShare = null
         }
-        showUnlock()
+        showStart()
     }
 
     /** Another app shared something while this one was already running. */
@@ -245,7 +261,12 @@ class NotesActivity : Activity() {
         query = ""
         openCategory = null
         amountInfo = null
-        showUnlock()
+        showStart()
+    }
+
+    /** The language gate: the first-run picker on a fresh install, the unlock screen otherwise. */
+    private fun showStart() {
+        if (Lang.needsPicker(this)) showLanguagePicker() else showUnlock()
     }
 
     private fun vaultExists(dir: String): Boolean =
@@ -435,6 +456,8 @@ class NotesActivity : Activity() {
                 }
             }
         }
+        items.add(getString(R.string.language))
+        actions.add { showLanguagePicker { showBrowse() } }
         items.add("About")
         actions.add { showAbout { showBrowse() } }
         AlertDialog.Builder(this)
@@ -629,6 +652,7 @@ class NotesActivity : Activity() {
                 ui.lp(),
             )
         }
+        col.addView(ui.textButton(getString(R.string.language)) { showLanguagePicker { showUnlock() } }, ui.lp())
         col.addView(ui.textButton("About") { showAbout { showUnlock() } }, ui.lp())
         show(scrolled(col))
 
@@ -637,6 +661,53 @@ class NotesActivity : Activity() {
         } else {
             null
         }
+    }
+
+    // --------------------------------------------------------------- language
+
+    /**
+     * The language picker. [back] is null on the first run (nothing to go back to) and
+     * leads back to the previous screen when the picker is opened later.
+     */
+    private fun showLanguagePicker(back: (() -> Unit)? = null) {
+        onBack = back
+        autoPrompt = null
+
+        fun choose(tag: String) {
+            if (back != null && tag == Lang.current(this)) {
+                back()
+                return
+            }
+            carriedShare = pendingShare
+            carriedAt = sharedAt
+            Lang.save(this, tag)
+            recreate()
+        }
+
+        val col = ui.column().apply {
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(32), dp(24), dp(32))
+        }
+        if (back != null) {
+            val top = ui.row()
+            top.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP))
+            col.addView(top, ui.lp(bottom = 16))
+        }
+        col.addView(centered(ui.label(getString(R.string.choose_language), 24f, bold = true)))
+        col.addView(
+            centered(ui.label(getString(R.string.choose_language_hint), 14f, p.muted)),
+            ui.lp(top = 4, bottom = 24),
+        )
+        val chosen = Lang.saved(this)
+        for (tag in Lang.SUPPORTED) {
+            val button = if (tag == chosen) {
+                ui.primaryButton(Lang.nativeName(tag)) { choose(tag) }
+            } else {
+                ui.outlineButton(Lang.nativeName(tag)) { choose(tag) }
+            }
+            col.addView(button, ui.lp(top = 10))
+        }
+        show(scrolled(col))
     }
 
     // ------------------------------------------------------------------ about

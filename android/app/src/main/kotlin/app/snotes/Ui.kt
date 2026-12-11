@@ -214,7 +214,7 @@ class Ui(private val context: Context, val p: Palette) {
             setColor(p.primary)
         }
         elevation = dp(6).toFloat()
-        contentDescription = "Add note"
+        contentDescription = context.getString(R.string.add_note)
         isClickable = true
         setOnClickListener { onClick() }
     }
