@@ -52,25 +52,34 @@ fun safeName(text: String, fallback: String = "note"): String {
     return cleaned.ifEmpty { fallback }
 }
 
-fun buildNoteLines(item: ExportItem): List<Line> {
+fun buildNoteLines(context: Context, item: ExportItem): List<Line> {
     val out = ArrayList<Line>()
-    out.add(Line(item.title.ifEmpty { "(no title)" }, Kind.TITLE))
-    out.add(Line("Category: ${item.category}", Kind.META))
-    if (item.amount.isNotEmpty()) out.add(Line("Amount: ${item.amount}", Kind.META))
+    out.add(Line(item.title.ifEmpty { context.getString(R.string.export_no_title) }, Kind.TITLE))
+    out.add(Line(context.getString(R.string.export_category_line, item.category), Kind.META))
+    if (item.amount.isNotEmpty()) {
+        out.add(Line(context.getString(R.string.export_amount_line, item.amount), Kind.META))
+    }
     item.label?.let { out.add(Line(it, Kind.META)) }
     if (item.body.isNotBlank()) {
         out.add(Line("", Kind.GAP))
         out.add(Line(item.body.trimEnd(), Kind.BODY))
     }
     out.add(Line("", Kind.GAP))
-    out.add(Line("Exported on ${now()}", Kind.META))
+    out.add(Line(context.getString(R.string.export_exported_on, Lang.isolate(now())), Kind.META))
     return out
 }
 
-fun buildCategoryLines(category: String, items: List<ExportItem>, money: Boolean): List<Line> {
+fun buildCategoryLines(context: Context, category: String, items: List<ExportItem>, money: Boolean): List<Line> {
     val out = ArrayList<Line>()
-    out.add(Line(category.ifEmpty { "uncategorized" }, Kind.HEADING))
-    out.add(Line("${items.size} ${if (items.size == 1) "note" else "notes"} · exported on ${now()}", Kind.META))
+    out.add(Line(category.ifEmpty { context.getString(R.string.uncategorized) }, Kind.HEADING))
+    val count = Lang.localizeDigits(items.size.toString(), Lang.current(context))
+    val notesText = context.resources.getQuantityString(R.plurals.notes_count, items.size, count)
+    out.add(
+        Line(
+            context.getString(R.string.export_category_meta, notesText, Lang.isolate(now())),
+            Kind.META,
+        ),
+    )
     if (money) {
         var total = BigDecimal.ZERO
         var counted = 0
@@ -82,15 +91,20 @@ fun buildCategoryLines(category: String, items: List<ExportItem>, money: Boolean
                 counted++
             }
         }
-        out.add(Line("Total: ${formatAmount(total)}", Kind.TITLE))
+        out.add(Line(context.getString(R.string.export_total, formatAmount(total)), Kind.TITLE))
         if (counted < items.size) {
-            out.add(Line("${items.size - counted} of ${items.size} notes are not counted (no amount, or in conflict).", Kind.META))
+            val lang = Lang.current(context)
+            val without = Lang.localizeDigits((items.size - counted).toString(), lang)
+            val all = Lang.localizeDigits(items.size.toString(), lang)
+            out.add(Line(context.getString(R.string.not_counted, without, all), Kind.META))
         }
     }
     for (item in items) {
         out.add(Line("", Kind.RULE))
-        out.add(Line(item.title.ifEmpty { "(no title)" }, Kind.TITLE))
-        if (item.amount.isNotEmpty()) out.add(Line("Amount: ${item.amount}", Kind.META))
+        out.add(Line(item.title.ifEmpty { context.getString(R.string.export_no_title) }, Kind.TITLE))
+        if (item.amount.isNotEmpty()) {
+            out.add(Line(context.getString(R.string.export_amount_line, item.amount), Kind.META))
+        }
         item.label?.let { out.add(Line(it, Kind.META)) }
         if (item.body.isNotBlank()) {
             out.add(Line("", Kind.GAP))
@@ -223,9 +237,10 @@ fun exportToDownloads(context: Context, baseName: String, pdf: Boolean, lines: L
     }
     val resolver = context.contentResolver
     val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-        ?: throw IOException("Could not create the file in Downloads")
+        ?: throw IOException(context.getString(R.string.export_err_create))
     try {
-        val stream = resolver.openOutputStream(uri) ?: throw IOException("Could not open the file for writing")
+        val stream = resolver.openOutputStream(uri)
+            ?: throw IOException(context.getString(R.string.export_err_open))
         stream.use { out ->
             if (pdf) writePdf(out, lines) else out.write(toText(lines).toByteArray(Charsets.UTF_8))
         }

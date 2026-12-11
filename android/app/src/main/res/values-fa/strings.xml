@@ -149,4 +149,16 @@
         <item>اجاره</item>
         <item>کارها</item>
     </string-array>
+    <string name="export_no_title">(بدون عنوان)</string>
+    <string name="export_category_line">دسته: %1$s</string>
+    <string name="export_amount_line">مبلغ: %1$s</string>
+    <string name="export_exported_on">تاریخ برون&#8204;بری: %1$s</string>
+    <string name="export_total">مجموع: %1$s</string>
+    <string name="export_category_meta">%1$s · تاریخ برون&#8204;بری: %2$s</string>
+    <string name="export_err_create">ساخت فایل در Downloads ممکن نشد</string>
+    <string name="export_err_open">باز کردن فایل برای نوشتن ممکن نشد</string>
+    <string name="err_vault_locked">گاوصندوق قفل است</string>
+    <string name="err_wrong_passphrase">عبارت عبور نادرست است</string>
+    <string name="err_io">خطای ورودی/خروجی: %1$s</string>
+    <string name="err_unsupported_version">نسخه قالب گاوصندوق (%1$s) پشتیبانی نمی&#8204;شود</string>
 </resources>

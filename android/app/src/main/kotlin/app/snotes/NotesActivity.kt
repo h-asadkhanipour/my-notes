@@ -254,7 +254,10 @@ class NotesActivity : Activity() {
                     onSuccess = done,
                     onFailure = {
                         onFail()
-                        toast(it.message ?: getString(R.string.something_went_wrong))
+                        toast(
+                            it.message?.let { m -> friendlyMessage(this, m) }
+                                ?: getString(R.string.something_went_wrong),
+                        )
                     },
                 )
             }
@@ -292,7 +295,7 @@ class NotesActivity : Activity() {
         try {
             notes = NativeVault.list()
         } catch (e: VaultException) {
-            showUnlock(e.message)
+            showUnlock(e.message?.let { m -> friendlyMessage(this, m) })
             return
         }
         val share = takeShare()
@@ -942,7 +945,7 @@ class NotesActivity : Activity() {
         col.addView(
             ui.outlineButton(getString(R.string.export_category)) {
                 askExport("category-" + safeName(cat, "category")) {
-                    buildCategoryLines(cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
+                    buildCategoryLines(this, cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
                 }
             },
             ui.lp(bottom = 12),
@@ -1071,7 +1074,7 @@ class NotesActivity : Activity() {
         val versions = try {
             NativeVault.show(id)
         } catch (e: VaultException) {
-            toast(e.message ?: getString(R.string.could_not_read_note))
+            toast(e.message?.let { m -> friendlyMessage(this, m) } ?: getString(R.string.could_not_read_note))
             return
         }
         if (versions.size == 1 && !versions[0].deleted) {
@@ -1316,7 +1319,7 @@ class NotesActivity : Activity() {
                         bod.text.toString(),
                         null,
                     )
-                    val lines = buildNoteLines(item)
+                    val lines = buildNoteLines(this, item)
                     askExport(safeName(item.title)) { lines }
                 },
                 ui.lp(top = 24),

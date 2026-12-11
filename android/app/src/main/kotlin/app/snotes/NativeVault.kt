@@ -1,6 +1,28 @@
 package app.snotes
 
+import android.content.Context
+
 class VaultException(message: String) : Exception(message)
+
+/**
+ * The fixed English texts that cross the bridge from Rust, shown in the app language.
+ * Any other message is shown as it is.
+ */
+fun friendlyMessage(context: Context, message: String): String {
+    val ioPrefix = "i/o error: "
+    val versionPrefix = "unsupported vault format version "
+    return when {
+        message.equals("vault is locked", ignoreCase = true) ->
+            context.getString(R.string.err_vault_locked)
+        message.equals("wrong passphrase", ignoreCase = true) ->
+            context.getString(R.string.err_wrong_passphrase)
+        message.startsWith(ioPrefix, ignoreCase = true) ->
+            context.getString(R.string.err_io, Lang.isolate(message.substring(ioPrefix.length)))
+        message.startsWith(versionPrefix, ignoreCase = true) ->
+            context.getString(R.string.err_unsupported_version, Lang.isolate(message.substring(versionPrefix.length)))
+        else -> message
+    }
+}
 
 data class NoteRow(
     val id: String,
