@@ -68,15 +68,27 @@ class Ui(private val context: Context, val p: Palette) {
         orientation = LinearLayout.VERTICAL
     }
 
-    fun label(value: String, size: Float = 15f, color: Int = p.text, bold: Boolean = false): TextView =
+    /**
+     * userText = true for text the user typed (titles, categories, note bodies): the
+     * direction follows the first strong character. userText = false for interface text:
+     * the direction follows the app language.
+     */
+    fun label(
+        value: String,
+        size: Float = 15f,
+        color: Int = p.text,
+        bold: Boolean = false,
+        userText: Boolean = true,
+    ): TextView =
         TextView(context).apply {
             text = value
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
-            // The direction follows the first strong character of each paragraph, so
-            // Persian lines run right to left and English lines left to right.
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            // User text: the direction follows the first strong character of each paragraph.
+            // Interface text: it follows the app language, so a Persian sentence that starts
+            // with a Latin word or an emoji is still laid out right to left.
+            textDirection = if (userText) View.TEXT_DIRECTION_FIRST_STRONG else View.TEXT_DIRECTION_LOCALE
             textAlignment = View.TEXT_ALIGNMENT_TEXT_START
         }
 
@@ -86,6 +98,7 @@ class Ui(private val context: Context, val p: Palette) {
         multiline: Boolean = false,
         password: Boolean = false,
         fill: Int = p.surface,
+        ltr: Boolean = false,
     ): EditText = EditText(context).apply {
         inputType = when {
             password -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -102,7 +115,8 @@ class Ui(private val context: Context, val p: Palette) {
         textSize = 16f
         background = shape(fill, 12, p.outline)
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        // ltr = true for passphrase, folder, device name and amount fields.
+        textDirection = if (ltr) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_FIRST_STRONG
         textAlignment = View.TEXT_ALIGNMENT_TEXT_START
         if (multiline) {
             minLines = 10
@@ -165,7 +179,7 @@ class Ui(private val context: Context, val p: Palette) {
             setOnClickListener { onClick() }
         }.also { ripple(it, 18) }
 
-    fun badge(value: String, accent: Int, textColor: Int = p.text): TextView =
+    fun badge(value: String, accent: Int, textColor: Int = p.text, userText: Boolean = true): TextView =
         TextView(context).apply {
             text = value
             textSize = 12f
@@ -173,7 +187,7 @@ class Ui(private val context: Context, val p: Palette) {
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(10), dp(4), dp(10), dp(4))
             background = shape(tint(accent, 52), 10)
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            textDirection = if (userText) View.TEXT_DIRECTION_FIRST_STRONG else View.TEXT_DIRECTION_LOCALE
         }
 
     fun card(): LinearLayout = column().apply {
@@ -184,19 +198,19 @@ class Ui(private val context: Context, val p: Palette) {
     fun banner(message: String, danger: Boolean = false): LinearLayout = column().apply {
         background = shape(if (danger) tint(p.danger, 36) else p.warnBg, 12)
         setPadding(dp(14), dp(12), dp(14), dp(12))
-        addView(label(message, 14f, if (danger) p.danger else p.warnText))
+        addView(label(message, 14f, if (danger) p.danger else p.warnText, userText = false))
     }
 
     fun emptyState(titleText: String, bodyText: String): LinearLayout = card().apply {
         gravity = Gravity.CENTER_HORIZONTAL
         addView(
-            label(titleText, 18f, bold = true).apply {
+            label(titleText, 18f, bold = true, userText = false).apply {
                 gravity = Gravity.CENTER
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
             },
         )
         addView(
-            label(bodyText, 14f, p.muted).apply {
+            label(bodyText, 14f, p.muted, userText = false).apply {
                 gravity = Gravity.CENTER
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
             },
