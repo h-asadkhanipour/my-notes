@@ -5,4 +5,10 @@
     <string name="choose_language">زبان خود را انتخاب کنید</string>
     <string name="choose_language_hint">بعداً می&#8204;توانید آن را تغییر دهید.</string>
     <string name="add_note">افزودن یادداشت</string>
+    <string name="conflict">تداخل</string>
+    <string name="uncategorized">بدون دسته</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$s یادداشت</item>
+        <item quantity="other">%1$s یادداشت</item>
+    </plurals>
 </resources>

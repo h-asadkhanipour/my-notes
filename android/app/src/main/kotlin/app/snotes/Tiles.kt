@@ -28,14 +28,21 @@ fun Ui.tile(category: String, count: Int, conflicts: Int, onClick: () -> Unit): 
     icon.background = shape(tint(accent, 80), 14)
     top.addView(icon, lp(width = dp(44), height = dp(44)))
     top.addView(View(tile.context), lp(width = 0, height = 1, weight = 1f))
-    if (conflicts > 0) top.addView(badge("CONFLICT", p.danger, p.danger), lp(width = WRAP))
+    if (conflicts > 0) {
+        top.addView(badge(tile.context.getString(R.string.conflict), p.danger, p.danger), lp(width = WRAP))
+    }
     tile.addView(top, lp())
 
     tile.addView(View(tile.context), lp(height = 0, weight = 1f))
-    val name = label(category.ifEmpty { "uncategorized" }, 17f, bold = true)
+    val name = label(category.ifEmpty { tile.context.getString(R.string.uncategorized) }, 17f, bold = true)
     name.maxLines = 2
     tile.addView(name, lp())
-    tile.addView(label(if (count == 1) "1 note" else "$count notes", 13f, p.muted), lp(top = 2))
+    val countText = tile.context.resources.getQuantityString(
+        R.plurals.notes_count,
+        count,
+        Lang.localizeDigits(count.toString(), Lang.current(tile.context)),
+    )
+    tile.addView(label(countText, 13f, p.muted), lp(top = 2))
 
     ripple(tile, 20)
     tile.setOnClickListener { onClick() }

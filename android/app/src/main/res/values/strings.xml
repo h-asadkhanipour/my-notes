@@ -5,4 +5,10 @@
     <string name="choose_language">Choose your language</string>
     <string name="choose_language_hint">You can change it later.</string>
     <string name="add_note">Add note</string>
+    <string name="conflict">CONFLICT</string>
+    <string name="uncategorized">uncategorized</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
 </resources>

@@ -82,7 +82,7 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 ## F. Implementation order (one step per reply, each step builds and runs on its own)
 - [x] 1. Added res/values/strings.xml, res/values-fa/strings.xml and Lang.kt (saved language, locale wrapper for attachBaseContext, first-run decision, digit localizing, isolate helper); the manifest label uses @string/app_name. The strings files start with the app name and the language strings only: every later step adds the strings it uses, inserted before </resources> in both files. Nothing calls Lang yet, so there is no behaviour change.
 - [x] 2. NotesActivity: attachBaseContext, language gate in front of showUnlock and lockNow, the picker screen, the Language buttons (unlock screen and Settings).
-- [ ] 3. (Ui.kt done; next Tiles.kt, then Biometric.kt, Money.kt, NotesActivity.kt) Replace hardcoded strings with getString in NotesActivity.kt, Ui.kt, Tiles.kt, Biometric.kt, Money.kt display parts and the manifest label, one file per reply.
+- [ ] 3. (Ui.kt and Tiles.kt done; next Biometric.kt, then Money.kt, NotesActivity.kt) Replace hardcoded strings with getString in NotesActivity.kt, Ui.kt, Tiles.kt, Biometric.kt, Money.kt display parts and the manifest label, one file per reply.
 - [ ] 4. Export.kt labels and Rust error mapping.
 - [ ] 5. RTL polish: back glyph, label and field directions, Persian digits, Persian category icons.
 - [ ] 6. CI key-compare step in .github/workflows/android-apk.yml, then docs (section E).
