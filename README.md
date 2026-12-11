@@ -21,6 +21,7 @@ Implemented:
 - `notes-core`: vault format version 1, encryption, merge logic, conflict detection.
 - `snotes`: command-line tool on top of the core.
 - `notes-android` and `android/`: Android app (thin Kotlin shell around the Rust core) with one tile per category, a list of notes per category, fingerprint unlock, an automatic total for money categories, search, light and dark mode, and an About page. See `android/README.md`.
+- Persian (فارسی) and English in the Android app. The language is chosen on the first screen, before a vault exists, and can be changed later. Persian screens are mirrored right to left and show Persian digits. Notes are never translated or changed: the language only affects what is shown. The `snotes` command-line tool and the core error texts stay English. The Persian translation has not been reviewed by a native reader yet.
 - Automated tests, clippy with warnings as errors, and `cargo audit` in CI. The APK is built by GitHub Actions.
 
 Not implemented yet: attachments, OCR of card photos, log compaction, tested Syncthing sync, clipboard clearing. See section 9 of `secure-notes-plan.md` for the full list.

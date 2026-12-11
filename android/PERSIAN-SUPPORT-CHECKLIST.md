@@ -1,6 +1,6 @@
 # Persian (fa) language support: checklist
 
-Goal: Persian is a supported app language. The user picks it on the very first screen, before any vault exists. Status: exploration finished, ready to implement (see section F for the order). Nothing is implemented yet. Findings: the UI is built entirely in Kotlin (no layout XML, no res/values/strings.xml), there are no dependencies (no AndroidX AppCompat), minSdk is 30, and the manifest already has supportsRtl="true". User-visible English strings sit in NotesActivity.kt, Biometric.kt and Ui.kt, and more may be in Export.kt, Money.kt and the Rust bridge (to be checked).
+Goal: Persian is a supported app language. The user picks it on the very first screen, before any vault exists. Status: steps 1 to 6 are implemented (see section F). Only the manual tests on a phone, the Persian font check and the native review of the translations remain (step 7). Findings: the UI is built entirely in Kotlin (no layout XML, no res/values/strings.xml), there are no dependencies (no AndroidX AppCompat), minSdk is 30, and the manifest already has supportsRtl="true". User-visible English strings sit in NotesActivity.kt, Biometric.kt and Ui.kt, and more may be in Export.kt, Money.kt and the Rust bridge (to be checked).
 
 ## A. Decisions (defaults used unless changed)
 - [x] Mechanism: no new dependency. Save the chosen language tag in SharedPreferences and wrap the base context with a Configuration for that locale in attachBaseContext of NotesActivity; recreate the activity after a change. (AppCompatDelegate.setApplicationLocales is not used because the project has no AndroidX dependencies, and LocaleManager needs API 33 while minSdk is 30.)
@@ -29,13 +29,13 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 
 ## C. Implementation
 - [x] android:supportsRtl="true" is already in the manifest.
-- [ ] No locales_config.xml: android:localeConfig works only on API 33+ and would add a second place to set the language. The in-app choice is the only source of truth.
+- [x] No locales_config.xml: android:localeConfig works only on API 33+ and would add a second place to set the language. The in-app choice is the only source of truth.
 - [x] Move all hardcoded strings into res/values/strings.xml (new file). Roughly 100 to 120 strings: NotesActivity.kt (screens, dialogs, toasts, banners, hints), Ui.kt ("Add note" content description, "+"), Tiles.kt ("uncategorized", "1 note"), Biometric.kt, Export.kt, and the manifest label.
 - [x] Strings built from pieces become format strings with numbered placeholders (%1$s), so word order can change in Persian: note and category counts, "Version x · edit #n", "N of M notes are not counted", "Saved to X", "Total", "CONFLICT: version i of n", "Exported on".
 - [x] Mixed-direction values (version ids, folder paths, numbers inside Persian sentences) are wrapped in Unicode isolates (U+2066 ... U+2069) so they do not reorder.
 - [x] Add res/values-fa/strings.xml with the Persian translation of every string.
-- [ ] Biometric.kt, Export.kt (PDF and text headings) and the toasts and dialogs in NotesActivity.kt use getString too; strings used outside an activity get a Context parameter.
-- [ ] The hardcoded "Secure Notes" app label in the manifest moves to @string/app_name.
+- [x] Biometric.kt, Export.kt (PDF and text headings) and the toasts and dialogs in NotesActivity.kt use getString too; strings used outside an activity get a Context parameter.
+- [x] The hardcoded "Secure Notes" app label in the manifest moves to @string/app_name.
 - [x] Use plurals (not string concatenation) for counts.
 - [x] Add a language picker screen (or dialog) shown on first launch before vault creation. Show each language in its own name: English, فارسی.
 - [x] The flag is the saved "lang" value in the existing "snotes" SharedPreferences; the picker is shown only when it is missing and this is a fresh install.
@@ -57,13 +57,13 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [x] (Verified: Kotlin lowercase() already uses Locale.ROOT, and Lang.wrap calls Locale.setDefault.) The locale wrapper in attachBaseContext also calls Locale.setDefault, so SimpleDateFormat, lowercase() and NumberFormat use the same language. Search and category matching use lowercase(); check it is not locale-sensitive in a wrong way (use Locale.ROOT).
 - [x] Rust core / JNI: English text does cross the bridge. Default: Kotlin maps the known fixed messages (vault is locked, wrong passphrase, the control-character message) by exact match to string resources and shows any other message as it is, so the Rust code and the vault format stay unchanged. Warnings ("file: problem") are shown as they are under a localized heading.
 - [x] Also localize the fallback "Something went wrong" in inBackground.
-- [ ] Build config: nothing to filter (no libraries). Add a CI step that fails when values/strings.xml and values-fa/strings.xml do not have the same keys (lint MissingTranslation is not enforced because checkReleaseBuilds is false).
+- [x] Build config: nothing to filter (no libraries). Add a CI step that fails when values/strings.xml and values-fa/strings.xml do not have the same keys (lint MissingTranslation is not enforced because checkReleaseBuilds is false).
 
 ## D. Tests
 - [ ] Builds run only in CI: the repo has no gradlew and there is no local gradle, so every step is verified by the "Android APK" workflow run after pushing. Check the run is green before the next step.
-- [ ] There is no Android test setup and CI runs only cargo plus the APK build. Default: put the pure logic (should the picker show, digit formatting) in plain Kotlin functions and add one test-only dependency, JUnit, in build.gradle.kts; if that is unwanted, rely on the manual tests below.
-- [ ] Unit test: first-run decision (fresh install shows the picker, saved language or existing vault skips it).
-- [ ] Unit test: digit formatting for en and fa, and amount parsing with Persian digits.
+- [x] There is no Android test setup and CI runs only cargo plus the APK build. Default: put the pure logic (should the picker show, digit formatting) in plain Kotlin functions and add one test-only dependency, JUnit, in build.gradle.kts; if that is unwanted, rely on the manual tests below.
+- [x] Unit test: first-run decision (fresh install shows the picker, saved language or existing vault skips it).
+- [x] Unit test: digit formatting for en and fa, and amount parsing with Persian digits.
 - [ ] Manual: fresh install shows the picker before vault creation.
 - [ ] Manual: choose Persian, then the whole create-vault, unlock, category tiles, note list, note edit, search, conflict screen and About page are Persian and mirrored.
 - [ ] Manual: switch back to English at runtime, then restart the app and check the choice is remembered.
@@ -74,9 +74,9 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [ ] Manual: an existing vault created in English still opens after the language changes (language never touches the vault).
 
 ## E. Docs
-- [ ] README.md: mention Persian support under Status.
-- [ ] android/README.md: how to add a language, translation rules, RTL rules.
-- [ ] secure-notes-plan.md: add this feature and its status.
+- [x] README.md: mention Persian support under Status.
+- [x] android/README.md: how to add a language, translation rules, RTL rules.
+- [x] secure-notes-plan.md: add this feature and its status.
 - [ ] Ask for review of the Persian translations by a native reader before release.
 
 ## F. Implementation order (one step per reply, each step builds and runs on its own)
@@ -85,5 +85,5 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [x] 3. Replaced hardcoded strings with getString in NotesActivity.kt (all screens, dialogs, toasts, banners, hints; displayCategory() shows the translated "uncategorized" and "Drafts" names), Ui.kt, Tiles.kt, Biometric.kt and the manifest label. Money.kt digits and amount display belong to step 5. The Export.kt calls in NotesActivity (buildNoteLines, buildCategoryLines) still have no Context and are fixed in step 4. The editor suggestion chips now come from the string-array suggested_categories in both strings files.
 - [x] 4. Export.kt labels and Rust error mapping. Done: Export.kt labels, date label and file errors use string resources (buildNoteLines and buildCategoryLines take a Context); friendlyMessage() in NativeVault.kt maps "vault is locked", "wrong passphrase", "i/o error: ..." and "unsupported vault format version N" and is used in inBackground, openList and showNote. Also done: the control-character message and the damaged-own-file message are mapped in friendlyMessage and have strings in both files (err_control_chars, err_damaged_own_file). Export.kt PDF direction in Persian is checked in step 5 (StaticLayout uses FIRSTSTRONG_LTR).
 - [x] 5. RTL polish: back glyph, label and field directions, Persian digits, Persian category icons. Progress: Ui.label and Ui.badge have a userText parameter (default false: interface text follows the app language; user text passes userText = true), Ui.field has an ltr parameter, and banner, emptyState and the tile subtitle and conflict badge are already interface text. Tiles.kt: categoryIcon knows the Persian names (with and without the zero-width non-joiner) and uses Locale.ROOT, and ui.tile has an optional displayName for the Drafts tile. Done this round: user text (note titles, category names, conflict content) passes userText = true and everything else follows the app language, ltr = true on the passphrase, folder, device name and amount fields, the Drafts tile shows the translated name, the back glyph flips in RTL (backGlyph()), formatAmount(value, tag) gives Persian digits and separators in the total and the note cards, MONEY_CATEGORIES already contains the Persian names of the suggestion chips (هزینه‌ها, رسیدها, اجاره). Export.kt is done too: the total uses formatAmount with the app language, category and amount values are wrapped in isolates, and the PDF lays interface (META) lines out right to left in Persian while titles, headings and bodies keep first-strong. Only the visual check of the PDF and the Persian font check remain, as manual tests in step 7. Also: the Drafts tile in fillHome still passes the raw category name to ui.tile, so it shows "Drafts" in Persian (show the translated name there without changing the icon and accent lookup); Money.kt MONEY_CATEGORIES and Tiles.kt categoryIcon must recognize exactly the Persian names in R.array.suggested_categories (values-fa: کارت‌ها, هزینه‌ها, رسیدها, اجاره, کارها, with the zero-width non-joiner as written there), otherwise the amount field and total do not appear for the Persian chips.
-- [ ] 6. CI key-compare step in .github/workflows/android-apk.yml, then docs (section E).
+- [x] 6. (Check that the first CI run after this push is green: key compare, unit tests, APK.) CI key-compare step in .github/workflows/android-apk.yml, then docs (section E).
 - [ ] 7. Manual tests (section D) on a phone, then native review of the translations.

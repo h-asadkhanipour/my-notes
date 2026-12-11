@@ -18,12 +18,42 @@ Kotlin files in `app/src/main/kotlin/app/snotes/`:
 - `Biometric.kt`: fingerprint unlock.
 - `Money.kt`: amounts and totals for money categories.
 - `Export.kt`: export of notes and categories as text and PDF.
+- `Lang.kt`: the app language (saved choice, first-run decision, locale wrapper, Persian digits, Unicode isolates).
 
 The Rust bridge is in `../notes-android`.
 
 ## Status
 
 Early and only partly tested on a real phone. Use fake data only (see the plan, Stage 10).
+
+## Languages
+
+English and Persian (fa) are supported. On a fresh install the first screen asks for the language, before any vault exists. Later it can be changed from the unlock screen or under the gear button (changing it locks the app, so unlock again). The choice is saved in the plain app preferences, outside the vault, and never touches the vault. Installs that already have a vault keep English until the user changes it.
+
+Mechanism: no library. `Lang.wrap` (called from `attachBaseContext`) gives the activity a context with the saved locale and layout direction, and the activity is recreated after a change.
+
+Adding a language:
+
+1. Create `app/src/main/res/values-xx/strings.xml` with every key of `values/strings.xml`. The CI step "Check that both languages have the same string keys" compares the keys of `values` and `values-fa`; extend it for the new folder.
+2. Add the tag to `Lang.SUPPORTED` and give it a name in `Lang.nativeName` (written in its own language). If it is right to left, add it to `Lang.isRtl`. If it has its own digits, extend `Lang.localizeDigits`.
+3. Add the unit tests for its digits to `app/src/test`, and have a native reader review the translation.
+
+Translation rules:
+
+- Every user-visible string is a resource. Nothing is hardcoded in Kotlin.
+- Strings built from parts are format strings with numbered placeholders (`%1$s`), so the word order can change. Counts are plurals, not concatenation.
+- Values that must not reorder inside a sentence (ids, folder paths, numbers, user text) are wrapped with `Lang.isolate`.
+- Data stored in the vault is never translated: the `Amount: ` first line, the `Drafts` category, the `Draft category: ` header and the `Untitled draft` title. Only the shown name is translated, through `displayCategory`.
+- Use the zero-width non-joiner (`&#8204;`) where Persian spelling needs it.
+
+Right-to-left rules:
+
+- Use start and end, never left and right (`marginStart`, `Gravity.START`).
+- `Ui.label` and `Ui.badge` follow the app language by default. Text the user typed (titles, categories, note bodies) passes `userText = true` and follows its first strong character.
+- Passphrase, folder, device name and amount fields pass `ltr = true` in `Ui.field`.
+- The back arrow comes from `backGlyph()`, which flips in right-to-left languages.
+- Amounts are shown with `formatAmount(value, tag)`. Stored amounts stay ASCII, and `parseAmount` reads Persian digits.
+- The unit tests run with `gradle testDebugUnitTest` in `android/` and in CI.
 
 ## Build with GitHub Actions
 
@@ -64,7 +94,7 @@ When you pay in an online payment app or gateway and tap its Share button, "Secu
 - The app locks itself when it leaves the screen. To see notes that Syncthing delivered meanwhile, lock and unlock; unlocking reads all device files again.
 - If a note was edited on two devices, it is marked `[CONFLICT]`. Open it and choose the version to keep.
 - Screenshots and the recent-apps preview are blocked.
-- The gear button opens Settings (fingerprint on or off) and the About page, which says the app is open source and free to use.
+- The gear button opens Settings (fingerprint on or off, language) and the About page, which says the app is open source and free to use.
 
 ## New categories
 

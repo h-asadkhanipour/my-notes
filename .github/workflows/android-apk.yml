@@ -58,6 +58,15 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Check that both languages have the same string keys
+        run: |
+          keys() { grep -oE '<(string|plurals|string-array) name="[^"]+"' "$1" | sort; }
+          diff <(keys android/app/src/main/res/values/strings.xml) <(keys android/app/src/main/res/values-fa/strings.xml)
+
+      - name: Run the unit tests
+        working-directory: android
+        run: gradle --no-daemon testDebugUnitTest
+
       - name: Build the debug APK
         working-directory: android
         run: gradle --no-daemon -PversionName="$DEV_VERSION" assembleDebug
