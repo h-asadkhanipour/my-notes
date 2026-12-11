@@ -83,4 +83,70 @@
     <string name="about_private_title">Private by design</string>
     <string name="about_private_text">• Your notes are encrypted on this phone with Argon2id and XChaCha20-Poly1305.\n• The app has no internet permission. It never sends your notes anywhere, and it has no ads, no tracking and no accounts.\n• Syncing is done by a separate app of your choice, such as Syncthing, which only copies the encrypted files.\n• Files you export as text or PDF are not encrypted.</string>
     <string name="about_prerelease">Pre-release software. It has not been reviewed by a security expert yet. Use fake data only.</string>
+    <string name="lock_button">🔒 Lock</string>
+    <string name="search_hint">Search titles and categories</string>
+    <string name="notes_title">Notes</string>
+    <plurals name="categories_count">
+        <item quantity="one">%1$s category</item>
+        <item quantity="other">%1$s categories</item>
+    </plurals>
+    <plurals name="drafts_banner">
+        <item quantity="one">You have %1$s unsaved draft. Open the Drafts tile to continue it.</item>
+        <item quantity="other">You have %1$s unsaved drafts. Open the Drafts tile to continue them.</item>
+    </plurals>
+    <string name="files_unreadable">Some files could not be read:\n%1$s</string>
+    <string name="conflict_home_banner">Some notes were edited on two devices. Open a tile marked CONFLICT to choose which version to keep.</string>
+    <string name="new_category_button">＋  New category</string>
+    <string name="no_notes_title">No notes yet</string>
+    <string name="no_notes_hint">Tap + to write your first note.</string>
+    <string name="no_match_title">No matching notes</string>
+    <string name="no_match_hint">Try a different search.</string>
+    <string name="drafts">Drafts</string>
+    <string name="drafts_category_banner">Drafts are notes you did not save. Open one to continue it.</string>
+    <string name="conflict_category_banner">Open a note marked CONFLICT to choose which version to keep.</string>
+    <string name="export_category">Export this category (PDF / text)</string>
+    <string name="total_matching">Total of matching notes</string>
+    <string name="total">Total</string>
+    <string name="adding_up">Adding up…</string>
+    <string name="not_counted">%1$s of %2$s notes are not counted (no amount, or in conflict).</string>
+    <string name="could_not_read_note">Could not read the note</string>
+    <string name="field_category">Category</string>
+    <string name="field_title">Title</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_note">Note</string>
+    <string name="hint_amount">Amount (numbers only)</string>
+    <string name="hint_note">Write your note…</string>
+    <string name="hint_title_receipt">Title (for example: pharmacy, for Sara)</string>
+    <string name="hint_note_receipt">Who you paid for, what for, and the date…</string>
+    <string name="keep_draft_message">You did not save this note. Keep it as a draft?</string>
+    <string name="keep_draft">Keep draft</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard_changes_message">Discard your changes?</string>
+    <string name="category_title_required">Category and title are required</string>
+    <string name="reserved_draft_choose">\"%1$s\" is reserved for unsaved drafts. Choose another category.</string>
+    <string name="amount_invalid">The amount must be a number, for example %1$s</string>
+    <string name="edit_note">Edit note</string>
+    <string name="draft">Draft</string>
+    <string name="new_note">New note</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="export_note">Export this note (PDF / text)</string>
+    <string name="delete_note">Delete note</string>
+    <string name="delete_draft">Delete draft</string>
+    <string name="delete_draft_confirm">Delete this draft?</string>
+    <string name="delete">Delete</string>
+    <string name="delete_note_confirm">Delete this note? Your other devices delete it too after they sync.</string>
+    <string name="conflict_title">Conflict</string>
+    <string name="conflict_explain">This note was changed on two devices from the same version. Choose the version to keep. The others are replaced, but stay in the history files.</string>
+    <string name="version_edit">Version %1$s · edit #%2$s</string>
+    <string name="deleted_marker">(deleted)</string>
+    <string name="keep_this_version">Keep this version</string>
+    <string-array name="suggested_categories">
+        <item>cards</item>
+        <item>expenses</item>
+        <item>receipts</item>
+        <item>rent</item>
+        <item>todo</item>
+    </string-array>
 </resources>

@@ -83,4 +83,70 @@
     <string name="about_private_title">خصوصی از پایه</string>
     <string name="about_private_text">• یادداشت‌های شما روی این گوشی با Argon2id و XChaCha20-Poly1305 رمزگذاری می‌شوند.\n• این برنامه مجوز اینترنت ندارد. هرگز یادداشت‌های شما را به جایی نمی‌فرستد و تبلیغات، ردیابی و حساب کاربری ندارد.\n• همگام‌سازی را برنامه‌ای جداگانه به انتخاب شما انجام می‌دهد، مانند Syncthing، که فقط فایل‌های رمزگذاری‌شده را کپی می‌کند.\n• فایل‌هایی که به صورت متن یا PDF برون‌بری می‌کنید رمزگذاری نشده‌اند.</string>
     <string name="about_prerelease">نرم‌افزار پیش از انتشار. هنوز توسط کارشناس امنیت بررسی نشده است. فقط از داده‌های ساختگی استفاده کنید.</string>
+    <string name="lock_button">🔒 قفل</string>
+    <string name="search_hint">جستجوی عنوان&#8204;ها و دسته&#8204;ها</string>
+    <string name="notes_title">یادداشت&#8204;ها</string>
+    <plurals name="categories_count">
+        <item quantity="one">%1$s دسته</item>
+        <item quantity="other">%1$s دسته</item>
+    </plurals>
+    <plurals name="drafts_banner">
+        <item quantity="one">شما %1$s پیش&#8204;نویس ذخیره&#8204;نشده دارید. برای ادامه، کاشی «پیش&#8204;نویس&#8204;ها» را باز کنید.</item>
+        <item quantity="other">شما %1$s پیش&#8204;نویس ذخیره&#8204;نشده دارید. برای ادامه، کاشی «پیش&#8204;نویس&#8204;ها» را باز کنید.</item>
+    </plurals>
+    <string name="files_unreadable">برخی فایل&#8204;ها خوانده نشدند:\n%1$s</string>
+    <string name="conflict_home_banner">برخی یادداشت&#8204;ها روی دو دستگاه ویرایش شده&#8204;اند. کاشی دارای برچسب «تداخل» را باز کنید تا نسخه مورد نظر را نگه دارید.</string>
+    <string name="new_category_button">＋  دسته جدید</string>
+    <string name="no_notes_title">هنوز یادداشتی نیست</string>
+    <string name="no_notes_hint">برای نوشتن اولین یادداشت روی + بزنید.</string>
+    <string name="no_match_title">یادداشتی پیدا نشد</string>
+    <string name="no_match_hint">جستجوی دیگری را امتحان کنید.</string>
+    <string name="drafts">پیش&#8204;نویس&#8204;ها</string>
+    <string name="drafts_category_banner">پیش&#8204;نویس&#8204;ها یادداشت&#8204;هایی هستند که ذخیره نکرده&#8204;اید. برای ادامه، یکی را باز کنید.</string>
+    <string name="conflict_category_banner">یادداشت دارای برچسب «تداخل» را باز کنید تا نسخه مورد نظر را نگه دارید.</string>
+    <string name="export_category">برون&#8204;بری این دسته (PDF / متن)</string>
+    <string name="total_matching">مجموع یادداشت&#8204;های یافت&#8204;شده</string>
+    <string name="total">مجموع</string>
+    <string name="adding_up">در حال جمع زدن…</string>
+    <string name="not_counted">%1$s از %2$s یادداشت محاسبه نشده است (بدون مبلغ یا دارای تداخل).</string>
+    <string name="could_not_read_note">خواندن یادداشت ممکن نشد</string>
+    <string name="field_category">دسته</string>
+    <string name="field_title">عنوان</string>
+    <string name="field_amount">مبلغ</string>
+    <string name="field_note">یادداشت</string>
+    <string name="hint_amount">مبلغ (فقط عدد)</string>
+    <string name="hint_note">یادداشت خود را بنویسید…</string>
+    <string name="hint_title_receipt">عنوان (مثلاً: داروخانه، برای سارا)</string>
+    <string name="hint_note_receipt">برای چه کسی، برای چه چیزی و در چه تاریخی پرداخت کردید…</string>
+    <string name="keep_draft_message">این یادداشت را ذخیره نکرده&#8204;اید. به عنوان پیش&#8204;نویس نگه داشته شود؟</string>
+    <string name="keep_draft">نگه داشتن پیش&#8204;نویس</string>
+    <string name="discard">دور انداختن</string>
+    <string name="keep_editing">ادامه ویرایش</string>
+    <string name="discard_changes_message">تغییرات شما دور ریخته شود؟</string>
+    <string name="category_title_required">دسته و عنوان الزامی هستند</string>
+    <string name="reserved_draft_choose">«%1$s» برای پیش&#8204;نویس&#8204;های ذخیره&#8204;نشده رزرو شده است. دسته دیگری انتخاب کنید.</string>
+    <string name="amount_invalid">مبلغ باید عدد باشد، مثلاً %1$s</string>
+    <string name="edit_note">ویرایش یادداشت</string>
+    <string name="draft">پیش&#8204;نویس</string>
+    <string name="new_note">یادداشت جدید</string>
+    <string name="back">بازگشت</string>
+    <string name="save">ذخیره</string>
+    <string name="export_note">برون&#8204;بری این یادداشت (PDF / متن)</string>
+    <string name="delete_note">حذف یادداشت</string>
+    <string name="delete_draft">حذف پیش&#8204;نویس</string>
+    <string name="delete_draft_confirm">این پیش&#8204;نویس حذف شود؟</string>
+    <string name="delete">حذف</string>
+    <string name="delete_note_confirm">این یادداشت حذف شود؟ دستگاه&#8204;های دیگر شما نیز پس از همگام&#8204;سازی آن را حذف می&#8204;کنند.</string>
+    <string name="conflict_title">تداخل</string>
+    <string name="conflict_explain">این یادداشت روی دو دستگاه از یک نسخه یکسان تغییر کرده است. نسخه&#8204;ای را که می&#8204;خواهید نگه دارید انتخاب کنید. بقیه جایگزین می&#8204;شوند ولی در فایل&#8204;های تاریخچه باقی می&#8204;مانند.</string>
+    <string name="version_edit">نسخه %1$s · ویرایش شماره %2$s</string>
+    <string name="deleted_marker">(حذف شده)</string>
+    <string name="keep_this_version">نگه داشتن این نسخه</string>
+    <string-array name="suggested_categories">
+        <item>کارت&#8204;ها</item>
+        <item>هزینه&#8204;ها</item>
+        <item>رسیدها</item>
+        <item>اجاره</item>
+        <item>کارها</item>
+    </string-array>
 </resources>

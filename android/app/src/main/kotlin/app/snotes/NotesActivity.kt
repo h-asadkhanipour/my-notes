@@ -186,6 +186,13 @@ class NotesActivity : Activity() {
     /** A whole number for display: Persian digits when the app language is Persian. */
     private fun num(n: Int): String = Lang.localizeDigits(n.toString(), Lang.current(this))
 
+    /** A category name for display. Stored names stay as typed; only the empty and the reserved Drafts name are translated. */
+    private fun displayCategory(category: String): String = when {
+        category.isEmpty() -> getString(R.string.uncategorized)
+        category == DRAFT_CATEGORY -> getString(R.string.drafts)
+        else -> category
+    }
+
     private fun prefs() = getSharedPreferences("snotes", Context.MODE_PRIVATE)
 
     private fun currentDir(): String =
@@ -791,12 +798,12 @@ class NotesActivity : Activity() {
         titles.addView(ui.label(subtitle, 14f, p.muted))
         row.addView(titles, ui.lp(width = 0, weight = 1f))
         row.addView(ui.pill("⚙", filled = false) { showSettings() }, ui.lp(width = WRAP, end = 8))
-        row.addView(ui.pill("🔒 Lock", filled = false) { lockNow() }, ui.lp(width = WRAP))
+        row.addView(ui.pill(getString(R.string.lock_button), filled = false) { lockNow() }, ui.lp(width = WRAP))
         return row
     }
 
     private fun searchField(onChange: () -> Unit): View {
-        val search = ui.field(query, "Search titles and categories")
+        val search = ui.field(query, getString(R.string.search_hint))
         search.onChanged {
             query = search.text.toString()
             onChange()
@@ -809,29 +816,32 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
         val categories = notes.map { it.category }.distinct().size
-        val subtitle = "${notes.size} ${if (notes.size == 1) "note" else "notes"} · " +
-            "$categories ${if (categories == 1) "category" else "categories"}"
-        col.addView(header("Notes", subtitle, null), ui.lp(bottom = 12))
+        val notesText = resources.getQuantityString(R.plurals.notes_count, notes.size, num(notes.size))
+        val catsText = resources.getQuantityString(R.plurals.categories_count, categories, num(categories))
+        val subtitle = "$notesText · $catsText"
+        col.addView(header(getString(R.string.notes_title), subtitle, null), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
+            col.addView(
+                ui.banner(getString(R.string.files_unreadable, Lang.isolate(warnings))),
+                ui.lp(bottom = 12),
+            )
         }
         val drafts = notes.count { it.category == DRAFT_CATEGORY }
         if (drafts > 0) {
-            val text = if (drafts == 1) {
-                "You have 1 unsaved draft. Open the Drafts tile to continue it."
-            } else {
-                "You have $drafts unsaved drafts. Open the Drafts tile to continue them."
-            }
+            val text = resources.getQuantityString(R.plurals.drafts_banner, drafts, num(drafts))
             col.addView(ui.banner(text), ui.lp(bottom = 12))
         }
         if (notes.any { it.conflict }) {
             col.addView(
-                ui.banner("Some notes were edited on two devices. Open a tile marked CONFLICT to choose which version to keep."),
+                ui.banner(getString(R.string.conflict_home_banner)),
                 ui.lp(bottom = 12),
             )
         }
-        col.addView(ui.outlineButton("＋  New category") { askNewCategory() }, ui.lp(bottom = 12))
+        col.addView(
+            ui.outlineButton(getString(R.string.new_category_button)) { askNewCategory() },
+            ui.lp(bottom = 12),
+        )
         if (notes.isNotEmpty()) col.addView(searchField { fillHome() }, ui.lp(bottom = 12))
 
         host = ui.column()
@@ -843,7 +853,10 @@ class NotesActivity : Activity() {
     private fun fillHome() {
         host.removeAllViews()
         if (notes.isEmpty()) {
-            host.addView(ui.emptyState("No notes yet", "Tap + to write your first note."), ui.lp(top = 24))
+            host.addView(
+                ui.emptyState(getString(R.string.no_notes_title), getString(R.string.no_notes_hint)),
+                ui.lp(top = 24),
+            )
             return
         }
         val q = query.trim().lowercase()
@@ -853,7 +866,7 @@ class NotesActivity : Activity() {
             }
             if (hits.isEmpty()) {
                 host.addView(
-                    ui.emptyState("No matching notes", "Try a different search."),
+                    ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_hint)),
                     ui.lp(top = 24),
                 )
             } else {
@@ -905,26 +918,29 @@ class NotesActivity : Activity() {
         val inCat = notes.filter { it.category == cat }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
-        val subtitle = if (inCat.size == 1) "1 note" else "${inCat.size} notes"
-        col.addView(header(cat.ifEmpty { "uncategorized" }, subtitle, { goHome() }), ui.lp(bottom = 12))
+        val subtitle = resources.getQuantityString(R.plurals.notes_count, inCat.size, num(inCat.size))
+        col.addView(header(displayCategory(cat), subtitle, { goHome() }), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
+            col.addView(
+                ui.banner(getString(R.string.files_unreadable, Lang.isolate(warnings))),
+                ui.lp(bottom = 12),
+            )
         }
         if (cat == DRAFT_CATEGORY) {
             col.addView(
-                ui.banner("Drafts are notes you did not save. Open one to continue it."),
+                ui.banner(getString(R.string.drafts_category_banner)),
                 ui.lp(bottom = 12),
             )
         }
         if (inCat.any { it.conflict }) {
             col.addView(
-                ui.banner("Open a note marked CONFLICT to choose which version to keep."),
+                ui.banner(getString(R.string.conflict_category_banner)),
                 ui.lp(bottom = 12),
             )
         }
         col.addView(
-            ui.outlineButton("Export this category (PDF / text)") {
+            ui.outlineButton(getString(R.string.export_category)) {
                 askExport("category-" + safeName(cat, "category")) {
                     buildCategoryLines(cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
                 }
@@ -973,7 +989,10 @@ class NotesActivity : Activity() {
         val money = openCategory?.let { isMoneyCategory(it) } == true
         if (money) host.addView(totalCard(visible, q.isNotEmpty()), ui.lp(bottom = 12))
         if (visible.isEmpty()) {
-            host.addView(ui.emptyState("No matching notes", "Try a different search."), ui.lp(top = 12))
+            host.addView(
+                ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_hint)),
+                ui.lp(top = 12),
+            )
             return
         }
         for (n in visible) {
@@ -984,10 +1003,12 @@ class NotesActivity : Activity() {
 
     private fun totalCard(visible: List<NoteRow>, filtered: Boolean): View {
         val card = ui.card()
-        card.addView(ui.label(if (filtered) "Total of matching notes" else "Total", 13f, p.muted))
+        card.addView(
+            ui.label(getString(if (filtered) R.string.total_matching else R.string.total), 13f, p.muted),
+        )
         val info = amountInfo
         if (info == null) {
-            card.addView(ui.label("Adding up…", 16f, p.muted), ui.lp(top = 4))
+            card.addView(ui.label(getString(R.string.adding_up), 16f, p.muted), ui.lp(top = 4))
             return card
         }
         var total = BigDecimal.ZERO
@@ -1004,7 +1025,7 @@ class NotesActivity : Activity() {
         if (without > 0) {
             card.addView(
                 ui.label(
-                    "$without of ${visible.size} notes are not counted (no amount, or in conflict).",
+                    getString(R.string.not_counted, num(without), num(visible.size)),
                     13f,
                     p.muted,
                 ),
@@ -1020,13 +1041,13 @@ class NotesActivity : Activity() {
             val top = ui.row()
             if (withCategory) {
                 top.addView(
-                    ui.badge(n.category.ifEmpty { "uncategorized" }, p.accentFor(n.category)),
+                    ui.badge(displayCategory(n.category), p.accentFor(n.category)),
                     ui.lp(width = WRAP),
                 )
             }
             if (n.conflict) {
                 top.addView(
-                    ui.badge("CONFLICT", p.danger, p.danger),
+                    ui.badge(getString(R.string.conflict), p.danger, p.danger),
                     ui.lp(width = WRAP, start = if (withCategory) 8 else 0),
                 )
             }
@@ -1050,7 +1071,7 @@ class NotesActivity : Activity() {
         val versions = try {
             NativeVault.show(id)
         } catch (e: VaultException) {
-            toast(e.message ?: "Could not read the note")
+            toast(e.message ?: getString(R.string.could_not_read_note))
             return
         }
         if (versions.size == 1 && !versions[0].deleted) {
@@ -1097,14 +1118,14 @@ class NotesActivity : Activity() {
         fromShare: Boolean = false,
     ) {
         val split = splitAmount(body)
-        val cat = ui.field(category, "Category")
-        val ttl = ui.field(title, "Title")
-        val amt = ui.field(split.amount, "Amount (numbers only)")
-        val bod = ui.field(split.text, "Write your note…", multiline = true)
+        val cat = ui.field(category, getString(R.string.field_category))
+        val ttl = ui.field(title, getString(R.string.field_title))
+        val amt = ui.field(split.amount, getString(R.string.hint_amount))
+        val bod = ui.field(split.text, getString(R.string.hint_note), multiline = true)
 
         // The amount field only appears for money categories such as expenses and rent.
         val amtBox = ui.column()
-        amtBox.addView(ui.label("Amount", 13f, p.muted), ui.lp(bottom = 4))
+        amtBox.addView(ui.label(getString(R.string.field_amount), 13f, p.muted), ui.lp(bottom = 4))
         amtBox.addView(amt, ui.lp(bottom = 16))
         fun syncAmount() {
             amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
@@ -1114,8 +1135,8 @@ class NotesActivity : Activity() {
         // Receipts of payments made for other people get hints that fit them.
         fun syncHints() {
             val receipt = isReceiptCategory(cat.text.toString())
-            ttl.hint = if (receipt) "Title (for example: pharmacy, for Sara)" else "Title"
-            bod.hint = if (receipt) "Who you paid for, what for, and the date…" else "Write your note…"
+            ttl.hint = getString(if (receipt) R.string.hint_title_receipt else R.string.field_title)
+            bod.hint = getString(if (receipt) R.string.hint_note_receipt else R.string.hint_note)
         }
         syncHints()
 
@@ -1193,21 +1214,21 @@ class NotesActivity : Activity() {
             }
             val dialog = AlertDialog.Builder(this)
             if (id == null) {
-                dialog.setMessage("You did not save this note. Keep it as a draft?")
-                dialog.setPositiveButton("Keep draft") { _, _ ->
+                dialog.setMessage(getString(R.string.keep_draft_message))
+                dialog.setPositiveButton(getString(R.string.keep_draft)) { _, _ ->
                     flushDraft()
                     showBrowse()
                 }
-                dialog.setNegativeButton("Discard") { _, _ ->
+                dialog.setNegativeButton(getString(R.string.discard)) { _, _ ->
                     saved = true
                     draftId?.let { d -> runCatching { NativeVault.delete(d) } }
                     showBrowse()
                 }
-                dialog.setNeutralButton("Keep editing", null)
+                dialog.setNeutralButton(getString(R.string.keep_editing), null)
             } else {
-                dialog.setMessage("Discard your changes?")
-                dialog.setPositiveButton("Discard") { _, _ -> showBrowse() }
-                dialog.setNegativeButton("Keep editing", null)
+                dialog.setMessage(getString(R.string.discard_changes_message))
+                dialog.setPositiveButton(getString(R.string.discard)) { _, _ -> showBrowse() }
+                dialog.setNegativeButton(getString(R.string.keep_editing), null)
             }
             dialog.show()
         }
@@ -1218,15 +1239,15 @@ class NotesActivity : Activity() {
             val a = amt.text.toString().trim()
             val b = joinAmount(a, bod.text.toString())
             if (c.isEmpty() || t.isEmpty()) {
-                toast("Category and title are required")
+                toast(getString(R.string.category_title_required))
                 return
             }
             if (c.equals(DRAFT_CATEGORY, ignoreCase = true)) {
-                toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts. Choose another category.")
+                toast(getString(R.string.reserved_draft_choose, Lang.isolate(DRAFT_CATEGORY)))
                 return
             }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
-                toast("The amount must be a number, for example 125000")
+                toast(getString(R.string.amount_invalid, num(125000)))
                 return
             }
             saved = true
@@ -1245,23 +1266,23 @@ class NotesActivity : Activity() {
         onBack = { leave() }
 
         val heading = when {
-            id != null -> "Edit note"
-            draft != null -> "Draft"
-            else -> "New note"
+            id != null -> getString(R.string.edit_note)
+            draft != null -> getString(R.string.draft)
+            else -> getString(R.string.new_note)
         }
 
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill("Back", filled = false) { leave() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.back), filled = false) { leave() }, ui.lp(width = WRAP))
         header.addView(View(this), ui.lp(width = 0, height = 1, weight = 1f))
-        header.addView(ui.pill("Save", filled = true) { save() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.save), filled = true) { save() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
         col.addView(ui.label(heading, 28f, bold = true), ui.lp(bottom = 16))
 
-        col.addView(ui.label("Category", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_category), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(cat, ui.lp())
 
-        val suggestions = (listOf("cards", "expenses", "receipts", "rent", "todo") + notes.map { it.category })
+        val suggestions = (resources.getStringArray(R.array.suggested_categories).toList() + notes.map { it.category })
             .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
@@ -1278,15 +1299,15 @@ class NotesActivity : Activity() {
         chipScroll.addView(chipRow, FrameLayout.LayoutParams(WRAP, WRAP))
         col.addView(chipScroll, ui.lp(top = 8, bottom = 16))
 
-        col.addView(ui.label("Title", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_title), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(ttl, ui.lp(bottom = 16))
         col.addView(amtBox, ui.lp())
-        col.addView(ui.label("Note", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_note), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())
 
         if (id != null) {
             col.addView(
-                ui.outlineButton("Export this note (PDF / text)") {
+                ui.outlineButton(getString(R.string.export_note)) {
                     // Exports what is on the screen now, including edits not saved yet.
                     val item = ExportItem(
                         cat.text.toString().trim(),
@@ -1300,14 +1321,17 @@ class NotesActivity : Activity() {
                 },
                 ui.lp(top = 24),
             )
-            col.addView(ui.dangerButton("Delete note") { confirmDelete(id) }, ui.lp(top = 12))
+            col.addView(
+                ui.dangerButton(getString(R.string.delete_note)) { confirmDelete(id) },
+                ui.lp(top = 12),
+            )
         }
         if (draft != null) {
             col.addView(
-                ui.dangerButton("Delete draft") {
+                ui.dangerButton(getString(R.string.delete_draft)) {
                     AlertDialog.Builder(this)
-                        .setMessage("Delete this draft?")
-                        .setPositiveButton("Delete") { _, _ ->
+                        .setMessage(getString(R.string.delete_draft_confirm))
+                        .setPositiveButton(getString(R.string.delete)) { _, _ ->
                             val d = draftId
                             saved = true
                             if (d != null) {
@@ -1320,7 +1344,7 @@ class NotesActivity : Activity() {
                                 openList("")
                             }
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(getString(R.string.cancel), null)
                         .show()
                 },
                 ui.lp(top = 24),
@@ -1333,11 +1357,11 @@ class NotesActivity : Activity() {
 
     private fun confirmDelete(id: String) {
         AlertDialog.Builder(this)
-            .setMessage("Delete this note? Your other devices delete it too after they sync.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setMessage(getString(R.string.delete_note_confirm))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 inBackground(work = { NativeVault.delete(id) }, done = { openList("") })
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -1347,24 +1371,25 @@ class NotesActivity : Activity() {
         onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill("Back", filled = false) { showBrowse() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.back), filled = false) { showBrowse() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
-        col.addView(ui.label("Conflict", 28f, bold = true))
+        col.addView(ui.label(getString(R.string.conflict_title), 28f, bold = true))
         col.addView(
             ui.banner(
-                "This note was changed on two devices from the same version. " +
-                    "Choose the version to keep. The others are replaced, " +
-                    "but stay in the history files.",
+                getString(R.string.conflict_explain),
             ),
             ui.lp(top = 12, bottom = 12),
         )
         for (v in versions) {
             val card = ui.card()
-            card.addView(ui.label("Version ${v.id.take(8)} · edit #${v.counter}", 13f, p.muted))
-            val content = if (v.deleted) "(deleted)" else "${v.category} · ${v.title}\n\n${v.body}"
+            val counter = Lang.localizeDigits(v.counter.toString(), Lang.current(this))
+            card.addView(
+                ui.label(getString(R.string.version_edit, Lang.isolate(v.id.take(8)), counter), 13f, p.muted),
+            )
+            val content = if (v.deleted) getString(R.string.deleted_marker) else "${v.category} · ${v.title}\n\n${v.body}"
             card.addView(ui.label(content, 16f), ui.lp(top = 8, bottom = 12))
             card.addView(
-                ui.primaryButton("Keep this version") {
+                ui.primaryButton(getString(R.string.keep_this_version)) {
                     inBackground(work = { NativeVault.resolve(id, v.id) }, done = { openList("") })
                 },
             )
