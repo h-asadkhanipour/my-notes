@@ -6,6 +6,13 @@ Open source and free to use, under the MIT licence (see `LICENSE`). The source c
 
 **Pre-release software. Nobody else has reviewed the crypto or the file format yet. Use fake data only (for example the test card number 4111 1111 1111 1111) until the security review in `secure-notes-plan.md` (Stage 10) is finished.**
 
+## Usage guide
+
+- English: [docs/USAGE.md](docs/USAGE.md)
+- فارسی: [docs/USAGE.fa.md](docs/USAGE.fa.md)
+
+The guides cover installing and updating the Android app, the language, categories, totals, sharing, drafts, fingerprint unlock, syncing and export. The command-line tool is described under "Usage of snotes" below.
+
 ## Goals
 
 - As simple and as sure as possible, with few dependencies.

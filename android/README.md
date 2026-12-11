@@ -72,7 +72,15 @@ Download and install the debug APK:
     gh run download -n snotes-apk
     mv app-debug.apk ~/storage/downloads/snotes.apk
 
-Then open `snotes.apk` from your file manager. Every build is signed with a new debug key, so uninstall the old app before installing a new build (this deletes the vault stored inside the app).
+Then open `snotes.apk` from your file manager and choose Update. Never uninstall the app to update it: uninstalling deletes the vault stored inside the app.
+
+Updates keep the vault when three things hold:
+
+- Same signing key: development builds and releases are signed with the release key (the ANDROID_KEYSTORE_* secrets). The workflow fails when the key is missing instead of building with a random debug key.
+- The version code never goes down. It is computed from the version in `Cargo.toml` (major * 1000000 + minor * 1000 + patch), so raise that version for every release.
+- The vault format stays readable: every new version must open vaults written by all older versions, and a format change needs a migration that does not destroy the old data.
+
+A build made with a random debug key (before this rule) cannot be updated; do not install it.
 
 ## Sharing a receipt into the app
 

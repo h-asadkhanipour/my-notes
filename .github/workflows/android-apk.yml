@@ -78,6 +78,9 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "SNOTES_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_KEYSTORE_BASE64 is missing: a build with a random debug key could not update the installed app" >&2
+            exit 1
           fi
 
       - name: Build the debug APK

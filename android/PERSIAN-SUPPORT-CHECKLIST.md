@@ -79,6 +79,10 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [x] android/README.md: how to add a language, translation rules, RTL rules.
 - [x] secure-notes-plan.md: add this feature and its status.
 - [ ] Ask for review of the Persian translations by a native reader before release.
+- [x] Usage guides written: docs/USAGE.md (English) and docs/USAGE.fa.md (Persian).
+- [x] README.md links to both guides (new "Usage guide" section before "Goals").
+- [ ] Native reader reviews docs/USAGE.fa.md together with the app translations.
+- [ ] Keep both guides in step with the app: when a feature changes, change both files in the same round.
 
 ## F. Implementation order (one step per reply, each step builds and runs on its own)
 - [x] 1. Added res/values/strings.xml, res/values-fa/strings.xml and Lang.kt (saved language, locale wrapper for attachBaseContext, first-run decision, digit localizing, isolate helper); the manifest label uses @string/app_name. The strings files start with the app name and the language strings only: every later step adds the strings it uses, inserted before </resources> in both files. Nothing calls Lang yet, so there is no behaviour change.
@@ -88,3 +92,15 @@ Goal: Persian is a supported app language. The user picks it on the very first s
 - [x] 5. RTL polish: back glyph, label and field directions, Persian digits, Persian category icons. Progress: Ui.label and Ui.badge have a userText parameter (default false: interface text follows the app language; user text passes userText = true), Ui.field has an ltr parameter, and banner, emptyState and the tile subtitle and conflict badge are already interface text. Tiles.kt: categoryIcon knows the Persian names (with and without the zero-width non-joiner) and uses Locale.ROOT, and ui.tile has an optional displayName for the Drafts tile. Done this round: user text (note titles, category names, conflict content) passes userText = true and everything else follows the app language, ltr = true on the passphrase, folder, device name and amount fields, the Drafts tile shows the translated name, the back glyph flips in RTL (backGlyph()), formatAmount(value, tag) gives Persian digits and separators in the total and the note cards, MONEY_CATEGORIES already contains the Persian names of the suggestion chips (هزینه‌ها, رسیدها, اجاره). Export.kt is done too: the total uses formatAmount with the app language, category and amount values are wrapped in isolates, and the PDF lays interface (META) lines out right to left in Persian while titles, headings and bodies keep first-strong. Only the visual check of the PDF and the Persian font check remain, as manual tests in step 7. Also: the Drafts tile in fillHome still passes the raw category name to ui.tile, so it shows "Drafts" in Persian (show the translated name there without changing the icon and accent lookup); Money.kt MONEY_CATEGORIES and Tiles.kt categoryIcon must recognize exactly the Persian names in R.array.suggested_categories (values-fa: کارت‌ها, هزینه‌ها, رسیدها, اجاره, کارها, with the zero-width non-joiner as written there), otherwise the amount field and total do not appear for the Persian chips.
 - [x] 6. (Check that the first CI run after this push is green: key compare, unit tests, APK.) CI key-compare step in .github/workflows/android-apk.yml, then docs (section E).
 - [ ] 7. Manual tests (section D) on a phone, then native review of the translations.
+
+## G. Updates keep the vault (no uninstall, nothing lost)
+- [x] Decision: development builds and releases use the same release key; the vault is in app-private storage and survives an update only with the same key and a version code that does not go down.
+- [x] android-apk.yml fails when the ANDROID_KEYSTORE_BASE64 secret is missing (no random debug key).
+- [x] android/README.md no longer tells to uninstall before installing a new build.
+- [x] Checked: release.yml and android-apk.yml both use MAJOR * 1000000 + MINOR * 1000 + PATCH, so a release is never lower than a development build of the same version (same code is accepted as a reinstall).
+- [x] RELEASING.md and FORMAT.md now state the update rules and the compatibility rule.
+- [x] Format rule: every version reads all older vault format versions; a change of FORMAT_VERSION (notes-core/src/format.rs) needs a migration that keeps the old data, and a test. Written in FORMAT.md.
+- [x] Golden vault test: notes-core/tests/golden_v1.rs opens the committed notes-core/tests/golden/v1/vault-golden.log (fake data, format version 1). Run the ignored generator test once, commit the file, never regenerate it. When FORMAT_VERSION changes, keep this file and add a new golden file for the new version.
+- [x] The generator was run once and the golden file is staged; all workspace tests pass (golden_v1_vault_still_opens included).
+- [ ] Commit and push notes-core/tests/golden/v1/vault-golden.log (it was added with git add -f), then check that the CI run is green.
+- [ ] Manual: install a new build over the old one without uninstalling; the vault, the language and fingerprint unlock still work.

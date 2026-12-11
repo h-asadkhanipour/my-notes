@@ -83,6 +83,10 @@ Edits and deletes are new records with the previous head as their only parent. A
 
 Format version, Argon2id parameters, salt, the number of records and their sizes, the file sizes, and the device names in the file names. Category, title, body, ids, counters and the deleted flag are encrypted.
 
+## Compatibility rule
+
+A new version of the software must open every vault written by an older format version, and must never delete or rewrite old data without keeping it readable. Changing `FORMAT_VERSION` requires a reader for the old version, and a test that opens a committed vault of that old version.
+
 ## Not covered by version 1
 
 Attachments and images, compaction of a device file, and removal of a whole trailing record by an attacker (the file stays valid, only shorter).
