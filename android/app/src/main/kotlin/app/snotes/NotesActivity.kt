@@ -1045,7 +1045,7 @@ class NotesActivity : Activity() {
 
         // The amount field only appears for money categories such as expenses and rent.
         val amtBox = ui.column()
-        amtBox.addView(ui.label("Amount", 13f, p.muted), ui.lp(bottom = 4))
+        amtBox.addView(ui.label(getString(R.string.editor_amount_label), 13f, p.muted), ui.lp(bottom = 4))
         amtBox.addView(amt, ui.lp(bottom = 16))
         fun syncAmount() {
             amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
@@ -1055,8 +1055,8 @@ class NotesActivity : Activity() {
         // Receipts of payments made for other people get hints that fit them.
         fun syncHints() {
             val receipt = isReceiptCategory(cat.text.toString())
-            ttl.hint = if (receipt) "Title (for example: pharmacy, for Sara)" else "Title"
-            bod.hint = if (receipt) "Who you paid for, what for, and the date…" else "Write your note…"
+            ttl.hint = getString(if (receipt) R.string.editor_title_hint_receipt else R.string.editor_title_hint)
+            bod.hint = getString(if (receipt) R.string.editor_body_hint_receipt else R.string.editor_body_hint)
         }
         syncHints()
 
@@ -1134,21 +1134,21 @@ class NotesActivity : Activity() {
             }
             val dialog = AlertDialog.Builder(this)
             if (id == null) {
-                dialog.setMessage("You did not save this note. Keep it as a draft?")
-                dialog.setPositiveButton("Keep draft") { _, _ ->
+                dialog.setMessage(getString(R.string.editor_unsaved_prompt))
+                dialog.setPositiveButton(getString(R.string.editor_keep_draft)) { _, _ ->
                     flushDraft()
                     showBrowse()
                 }
-                dialog.setNegativeButton("Discard") { _, _ ->
+                dialog.setNegativeButton(getString(R.string.editor_discard)) { _, _ ->
                     saved = true
                     draftId?.let { d -> runCatching { NativeVault.delete(d) } }
                     showBrowse()
                 }
-                dialog.setNeutralButton("Keep editing", null)
+                dialog.setNeutralButton(getString(R.string.editor_keep_editing), null)
             } else {
-                dialog.setMessage("Discard your changes?")
-                dialog.setPositiveButton("Discard") { _, _ -> showBrowse() }
-                dialog.setNegativeButton("Keep editing", null)
+                dialog.setMessage(getString(R.string.editor_discard_changes))
+                dialog.setPositiveButton(getString(R.string.editor_discard)) { _, _ -> showBrowse() }
+                dialog.setNegativeButton(getString(R.string.editor_keep_editing), null)
             }
             dialog.show()
         }
@@ -1159,15 +1159,15 @@ class NotesActivity : Activity() {
             val a = amt.text.toString().trim()
             val b = joinAmount(a, bod.text.toString())
             if (c.isEmpty() || t.isEmpty()) {
-                toast("Category and title are required")
+                toast(getString(R.string.editor_required))
                 return
             }
             if (c.equals(DRAFT_CATEGORY, ignoreCase = true)) {
-                toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts. Choose another category.")
+                toast(getString(R.string.editor_reserved, DRAFT_CATEGORY))
                 return
             }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
-                toast("The amount must be a number, for example 125000")
+                toast(getString(R.string.editor_amount_invalid))
                 return
             }
             saved = true
@@ -1186,20 +1186,20 @@ class NotesActivity : Activity() {
         onBack = { leave() }
 
         val heading = when {
-            id != null -> "Edit note"
-            draft != null -> "Draft"
-            else -> "New note"
+            id != null -> getString(R.string.editor_heading_edit)
+            draft != null -> getString(R.string.editor_heading_draft)
+            else -> getString(R.string.editor_heading_new)
         }
 
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill("Back", filled = false) { leave() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.editor_back), filled = false) { leave() }, ui.lp(width = WRAP))
         header.addView(View(this), ui.lp(width = 0, height = 1, weight = 1f))
-        header.addView(ui.pill("Save", filled = true) { save() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.editor_save), filled = true) { save() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
         col.addView(ui.label(heading, 28f, bold = true), ui.lp(bottom = 16))
 
-        col.addView(ui.label("Category", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.editor_category), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(cat, ui.lp())
 
         val suggestions = (listOf("cards", "expenses", "receipts", "rent", "todo") + notes.map { it.category })
@@ -1219,15 +1219,15 @@ class NotesActivity : Activity() {
         chipScroll.addView(chipRow, FrameLayout.LayoutParams(WRAP, WRAP))
         col.addView(chipScroll, ui.lp(top = 8, bottom = 16))
 
-        col.addView(ui.label("Title", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.editor_title), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(ttl, ui.lp(bottom = 16))
         col.addView(amtBox, ui.lp())
-        col.addView(ui.label("Note", 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.editor_note), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())
 
         if (id != null) {
             col.addView(
-                ui.outlineButton("Export this note (PDF / text)") {
+                ui.outlineButton(getString(R.string.editor_export_note)) {
                     // Exports what is on the screen now, including edits not saved yet.
                     val item = ExportItem(
                         cat.text.toString().trim(),
@@ -1241,14 +1241,14 @@ class NotesActivity : Activity() {
                 },
                 ui.lp(top = 24),
             )
-            col.addView(ui.dangerButton("Delete note") { confirmDelete(id) }, ui.lp(top = 12))
+            col.addView(ui.dangerButton(getString(R.string.editor_delete_note)) { confirmDelete(id) }, ui.lp(top = 12))
         }
         if (draft != null) {
             col.addView(
-                ui.dangerButton("Delete draft") {
+                ui.dangerButton(getString(R.string.editor_delete_draft)) {
                     AlertDialog.Builder(this)
-                        .setMessage("Delete this draft?")
-                        .setPositiveButton("Delete") { _, _ ->
+                        .setMessage(getString(R.string.editor_delete_draft_confirm))
+                        .setPositiveButton(getString(R.string.editor_delete)) { _, _ ->
                             val d = draftId
                             saved = true
                             if (d != null) {
@@ -1261,7 +1261,7 @@ class NotesActivity : Activity() {
                                 openList("")
                             }
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(getString(R.string.editor_cancel), null)
                         .show()
                 },
                 ui.lp(top = 24),
@@ -1274,11 +1274,11 @@ class NotesActivity : Activity() {
 
     private fun confirmDelete(id: String) {
         AlertDialog.Builder(this)
-            .setMessage("Delete this note? Your other devices delete it too after they sync.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setMessage(getString(R.string.editor_delete_note_confirm))
+            .setPositiveButton(getString(R.string.editor_delete)) { _, _ ->
                 inBackground(work = { NativeVault.delete(id) }, done = { openList("") })
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.editor_cancel), null)
             .show()
     }
 
@@ -1288,24 +1288,20 @@ class NotesActivity : Activity() {
         onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill("Back", filled = false) { showBrowse() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.editor_back), filled = false) { showBrowse() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
-        col.addView(ui.label("Conflict", 28f, bold = true))
+        col.addView(ui.label(getString(R.string.conflict_title), 28f, bold = true))
         col.addView(
-            ui.banner(
-                "This note was changed on two devices from the same version. " +
-                    "Choose the version to keep. The others are replaced, " +
-                    "but stay in the history files.",
-            ),
+            ui.banner(getString(R.string.conflict_banner)),
             ui.lp(top = 12, bottom = 12),
         )
         for (v in versions) {
             val card = ui.card()
-            card.addView(ui.label("Version ${v.id.take(8)} · edit #${v.counter}", 13f, p.muted))
-            val content = if (v.deleted) "(deleted)" else "${v.category} · ${v.title}\n\n${v.body}"
+            card.addView(ui.label(getString(R.string.conflict_version, v.id.take(8), v.counter), 13f, p.muted))
+            val content = if (v.deleted) getString(R.string.conflict_deleted) else "${v.category} · ${v.title}\n\n${v.body}"
             card.addView(ui.label(content, 16f), ui.lp(top = 8, bottom = 12))
             card.addView(
-                ui.primaryButton("Keep this version") {
+                ui.primaryButton(getString(R.string.conflict_keep)) {
                     inBackground(work = { NativeVault.resolve(id, v.id) }, done = { openList("") })
                 },
             )

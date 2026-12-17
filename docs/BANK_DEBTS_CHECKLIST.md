@@ -67,11 +67,11 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
 - [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`; literals in `part00` remain.
 - [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
-- [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same.
+- [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same. Done for everything in `part02` (from `amtBox` in the editor to the end of the file: editor labels, hints, dialogs, toasts, delete, conflict). Still to check: the editor start before `amtBox` (field creation, in the tail of `part01`) and the totals screen. `conflict_version` uses the plain counter; switch it to the `Lang.kt` number formatter once its name is confirmed.
 - [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
 - [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
 - [x] `Biometric.kt`: move every user-visible literal to resources.
-- [ ] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`.
+- [ ] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`. `Export.kt` has been read in full: `buildNoteLines` and `buildCategoryLines` need a `Context` parameter (labels "Category:", "Amount:", "Exported on", "Total:", "not counted", the note count plural, "(no title)", "uncategorized", and the `Could not ...` IOException messages), so every caller must change in the same round. Waiting for `part00` and `part01` to see all callers.
 - [ ] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
 - [ ] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
 
