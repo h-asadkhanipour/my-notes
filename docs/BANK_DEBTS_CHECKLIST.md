@@ -1,0 +1,113 @@
+# Bank Debts checklist
+
+**Goal:** add a Bank Debts section to the Android app, with an English and a Persian version (Jalali calendar).
+
+**Task (my words):** "i want to add a section named bank debts that have list of debt, when they should be payed and how much is monthly payment, and on top is sum of all of them, also have number of remaining debts, each month i want to mark a debt is payed, i want both English version and Persian version of it, Persian version should have jalali calendar"
+
+Saved in `docs/` (new folder), because no existing subfolder fits.
+
+## Scope
+
+In:
+- Bank Debts screen in the Android app: list, add, edit, delete, mark months paid, totals, remaining count.
+- English and Persian for the whole Android app, Persian right to left.
+- Jalali calendar for Persian.
+
+Out of scope:
+- `snotes` command line, `notes-core`, the vault format (`FORMAT.md`).
+- Reminders and notifications, interest calculation, partial payments, currency units.
+- Export of the Bank Debts screen.
+- Translating category names typed by the user, and the file warnings produced by Rust.
+
+## Decisions taken
+
+- [x] D1: how is the language chosen - chosen: "user select language in first page before login"
+- [x] D2: where is Bank Debts - chosen: Android app only
+- [x] D3: what is entered per debt - chosen: name, monthly payment, first due date, number of monthly payments
+- [x] D4: which calendar do due dates follow - chosen: the one used when the debt was entered, converted for display
+- [x] D5: sum on top - chosen: both (due this month and unpaid, and everything left)
+- [x] D6: number of remaining debts - chosen: debts to be paid this month, including delayed ones
+- [x] D7: marking paid - chosen: pick any month from the debt's list
+- [x] D8: which screens change with the language - chosen: the whole app, right to left
+- [x] D9: storage - default (change if you disagree): each debt is a note in the reserved category `bank debts`, so it is encrypted and syncs, with no Rust or format change
+- [x] D10: "this month" - default (change if you disagree): the current month of the calendar of the selected language; due means unpaid with a due date on or before its last day
+- [x] D11: short months - default (change if you disagree): the due day is clamped to the month length, always counted from the first due date
+- [x] D12: language before any choice - default (change if you disagree): English
+- [x] D13: Persian numbers - default (change if you disagree): Persian digits on screen, ASCII digits in storage
+- [x] D14: conflicted debt - default (change if you disagree): listed with a conflict mark, left out of totals and count
+
+## Open decisions
+
+None
+
+## Tasks
+
+All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
+
+### Calendar and data
+
+- [x] New `JalaliDate.kt`: `data class CalDate(year, month, day)`; convert to and from `java.time.LocalDate`. Anchor: 1405-01-01 = 2026-03-21. Leap year when `year % 33` is in {1,5,9,13,17,22,26,30}. Months 1-6 have 31 days, 7-11 have 30, month 12 has 29 (30 in a leap year). Accept years 1380-1450 only.
+- [x] Same file: `addMonths(first, n)` for both calendars with the D11 clamp, `monthLength`, `today(calendar)`, and parse/format of `yyyy-MM-dd` accepting Persian digits. The calendar enum is `CalKind`. The 1380-1450 limit applies to entered dates (Gregorian ones by their Jalali year); computed due dates may go past it.
+- [ ] New `BankDebt.kt`: `const val DEBT_CATEGORY = "bank debts"` and a parser/writer for this note body (title = debt name). Use `splitAmount`, `joinAmount`, `parseAmount` from `Money.kt`.
+
+      Amount: 5000000
+      Calendar: jalali
+      First due: 1405-09-15
+      Count: 24
+      Paid: 1,2,5
+
+  `Calendar` is `jalali` or `gregorian`. `Paid` holds 1-based month numbers and may be empty. An unreadable body returns null. `Count` is 1-600.
+- [ ] Same file: calculations: due date of month k; next unpaid month; overdue (unpaid and before today); unpaid months due by the end of the current month (D10); amount left = monthly x unpaid count; totals and remaining count over all debts (D5, D6).
+
+### Language
+
+- [x] New `Lang.kt`: read and write preference `lang` (`en` or `fa`) in the `snotes` SharedPreferences; wrap a `Context` with that locale and its layout direction using `createConfigurationContext`; format numbers (D13).
+- [ ] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
+- [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work.
+- [ ] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
+- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files.
+- [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged.
+- [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same.
+- [ ] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
+- [ ] `Ui.kt` (`fab`): move the "Add note" content description to resources.
+- [ ] `Biometric.kt`: move every user-visible literal to resources.
+- [ ] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`.
+- [ ] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
+- [ ] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
+
+### Bank Debts screen
+
+- [ ] `NotesActivity.kt`: change the helpers the new file needs (`ui`, `notes`, `show`, `screen`, `scrolled`, `inBackground`, `toast`, note opening) from `private` to `internal`.
+- [ ] `NotesActivity.kt`, home screen: add an always visible "Bank Debts" entry next to the "New category" button, and leave `bank debts` out of the ordinary category tiles. A search result in that category opens the Bank Debts detail.
+- [ ] New `DebtsScreen.kt`, list: load bodies with `NativeVault.show` inside `inBackground`. Top card: due this month (unpaid, including delayed), total left, number of remaining debts. Each row: name, monthly payment, next due date, paid k of n, overdue or finished mark. `+` opens the form.
+- [ ] Same file, detail: one row per month with number, due date, amount and paid state; tap toggles paid and saves with `NativeVault.edit`. Buttons for edit and delete (with confirmation, then back to the list).
+- [ ] Same file, form: name, monthly payment, first due date (year, month, day fields in the calendar of the language), count. Validate all of them. When editing, keep the stored calendar and paid numbers, and drop paid numbers above the new count.
+- [ ] Same file, conflict: a conflicted debt opens the existing conflict screen.
+- [ ] `NotesActivity.kt`, note editor save: reject `bank debts` as a typed category, case-insensitive, as is done for `Drafts`.
+- [ ] `Tiles.kt` (`categoryIcon`): add `"bank debts" -> "🏦"`.
+
+### Docs
+
+- [ ] `android/README.md`: describe Bank Debts, the language choice and the reserved category; list the new Kotlin files.
+
+## Verification
+
+- `git push`, then `gh run list --workflow android-apk.yml --limit 2`: the build is green.
+- `cargo test --workspace`: still passes.
+- Calendar: 1405-01-01 = 2026-03-21, 1406-01-01 = 2027-03-21, 1403-12-30 = 2025-03-20, 1405-09-26 = 2026-12-17.
+- Debt entered in Persian, first due 1405-06-31: the next months are 1405-07-30 and 1405-08-30.
+- Debt entered in English, first due 2027-01-31: the next months are 2027-02-28 and 2027-03-31.
+- One delayed debt and one due this month: remaining count is 2, and the month total includes every unpaid due month.
+- Mark a month paid, lock, unlock: it stays paid. Unmark it: totals return.
+- Switch language on the first page: every screen and dialog changes, Persian is right to left, Jalali dates appear.
+- Search and grep: `git grep -n -e "\"" -- android/app/src/main/kotlin` shows no user-visible English left.
+
+## Risks and open questions
+
+- [ ] `Export.kt`, `Biometric.kt` and most of `NotesActivity.kt` have not been read in full. The round that edits them must have them pasted first.
+- [ ] `NotesActivity.kt` is about 51,000 characters and long pastes get cut, so paste it in pieces of about 20,000.
+- [ ] Function names for the home and unlock screens must be confirmed from the pasted code.
+- [ ] `recreate()` could drop a receipt that was shared and not yet saved.
+- [ ] There are no Kotlin tests, so calendar results are checked by hand.
+- [ ] `java.time` needs Android API 26 or core library desugaring; confirm `minSdk` in the app's Gradle file.
+- [ ] Each mark-paid adds a record to the vault file, and there is no compaction yet.
