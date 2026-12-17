@@ -8,6 +8,14 @@
         <item quantity="one">%1$s note</item>
         <item quantity="other">%1$s notes</item>
     </plurals>
+    <plurals name="category_count">
+        <item quantity="one">%1$s category</item>
+        <item quantity="other">%1$s categories</item>
+    </plurals>
+    <plurals name="unsaved_drafts">
+        <item quantity="one">You have %1$s unsaved draft. Open the Drafts tile to continue it.</item>
+        <item quantity="other">You have %1$s unsaved drafts. Open the Drafts tile to continue them.</item>
+    </plurals>
     <string name="bio_create_key_failed">Could not create the fingerprint key</string>
     <string name="bio_enable_title">Turn on fingerprint unlock</string>
     <string name="bio_store_failed">Could not store the passphrase</string>
@@ -19,4 +27,43 @@
     <string name="bio_check_failed">The fingerprint check failed.</string>
     <string name="bio_touch_sensor">Touch the fingerprint sensor</string>
     <string name="bio_use_passphrase">Use passphrase</string>
+    <string name="app_title">Secure Notes</string>
+    <string name="app_tagline">Your notes, encrypted on this device.</string>
+    <string name="passphrases_differ">The two passphrases do not match</string>
+    <string name="prerelease_short">Pre-release software: use fake data only.</string>
+    <string name="prerelease_long">Pre-release software. It has not been reviewed by a security expert yet. Use fake data only.</string>
+    <string name="unlock_for_receipt">Unlock to save the shared receipt.</string>
+    <string name="vault_create">Create your vault</string>
+    <string name="welcome_back">Welcome back</string>
+    <string name="hint_new_passphrase">Choose a long passphrase. It cannot be recovered if you forget it.</string>
+    <string name="hint_fingerprint_or_passphrase">Use your fingerprint, or enter your passphrase.</string>
+    <string name="hint_passphrase">Enter your passphrase to unlock your notes.</string>
+    <string name="vault_folder">Vault folder</string>
+    <string name="device_name">Device name (different on every device)</string>
+    <string name="unlock_fingerprint">Unlock with fingerprint</string>
+    <string name="have_vault">I already have a vault</string>
+    <string name="new_vault_instead">Create a new vault instead</string>
+    <string name="folder_and_device">Vault folder &amp; device</string>
+    <string name="fingerprint_off">Turn off fingerprint unlock</string>
+    <string name="about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="version_unknown">unknown</string>
+    <string name="about_open_title">Open source and free to use</string>
+    <string name="about_open_body">Secure Notes is free, and its source code is open. It is released under the MIT licence: anyone may use, copy, change and share it at no cost.</string>
+    <string name="view_source">View the source code</string>
+    <string name="about_privacy_title">Private by design</string>
+    <string name="about_privacy_body">• Your notes are encrypted on this phone with Argon2id and XChaCha20-Poly1305.\n• The app has no internet permission. It never sends your notes anywhere, and it has no ads, no tracking and no accounts.\n• Syncing is done by a separate app of your choice, such as Syncthing, which only copies the encrypted files.\n• Files you export as text or PDF are not encrypted.</string>
+    <string name="lock">Lock</string>
+    <string name="search_hint">Search titles and categories</string>
+    <string name="notes_title">Notes</string>
+    <string name="unreadable_files">Some files could not be read:\n%1$s</string>
+    <string name="conflict_tiles_banner">Some notes were edited on two devices. Open a tile marked CONFLICT to choose which version to keep.</string>
+    <string name="conflict_notes_banner">Open a note marked CONFLICT to choose which version to keep.</string>
+    <string name="new_category">New category</string>
+    <string name="no_notes_title">No notes yet</string>
+    <string name="no_notes_body">Tap + to write your first note.</string>
+    <string name="no_match_title">No matching notes</string>
+    <string name="no_match_body">Try a different search.</string>
+    <string name="drafts_banner">Drafts are notes you did not save. Open one to continue it.</string>
+    <string name="export_category">Export this category (PDF / text)</string>
 </resources>

@@ -62,11 +62,11 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 ### Language
 
 - [x] New `Lang.kt`: read and write preference `lang` (`en` or `fa`) in the `snotes` SharedPreferences; wrap a `Context` with that locale and its layout direction using `createConfigurationContext`; format numbers (D13).
-- [ ] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
-- [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work.
+- [x] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
+- [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work. Needs `tmp_paste/NotesActivity.part00` pasted (for `onStop` and `pendingShare`).
 - [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
-- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files.
-- [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged.
+- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`; literals in `part00` remain.
+- [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
 - [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same.
 - [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
 - [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
@@ -106,7 +106,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 - [ ] `Export.kt` and most of `NotesActivity.kt` have not been read in full. The round that edits them must have them pasted first.
 - [ ] `NotesActivity.kt` is about 51,000 characters and long pastes get cut, so paste it in pieces of about 20,000.
-- [ ] Function names for the home and unlock screens must be confirmed from the pasted code.
+- [x] Function names confirmed: `showUnlock`, `showHome`, `fillHome`, `showCategory`, `fillCategory`, `showAbout`.
 - [ ] `recreate()` could drop a receipt that was shared and not yet saved.
 - [ ] There are no Kotlin tests, so calendar results are checked by hand.
 - [x] The `Biometric.kt` paste was cut off partway; it has since been pasted in full.

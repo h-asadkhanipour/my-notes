@@ -541,7 +541,7 @@ class NotesActivity : Activity() {
         fun go() {
             val pw = pass.text.toString()
             if (create && pw != pass2.text.toString()) {
-                toast("The two passphrases do not match")
+                toast(getString(R.string.passphrases_differ))
                 return
             }
             submit(pw, false)
@@ -559,26 +559,30 @@ class NotesActivity : Activity() {
             background = ui.shape(p.primary, 24)
         }
         col.addView(badge, LinearLayout.LayoutParams(dp(76), dp(76)))
-        col.addView(centered(ui.label("Secure Notes", 28f, bold = true)), ui.lp(top = 16))
+        col.addView(centered(ui.label(getString(R.string.app_title), 28f, bold = true)), ui.lp(top = 16))
         col.addView(
-            centered(ui.label("Your notes, encrypted on this device.", 14f, p.muted)),
+            centered(ui.label(getString(R.string.app_tagline), 14f, p.muted)),
             ui.lp(top = 4, bottom = 16),
         )
-        col.addView(ui.banner("Pre-release software: use fake data only."), ui.lp(bottom = 12))
+        col.addView(ui.banner(getString(R.string.prerelease_short)), ui.lp(bottom = 12))
         if (pendingShare != null) {
-            col.addView(ui.banner("Unlock to save the shared receipt."), ui.lp(bottom = 12))
+            col.addView(ui.banner(getString(R.string.unlock_for_receipt)), ui.lp(bottom = 12))
         }
         if (message != null) col.addView(ui.banner(message, danger = true), ui.lp(bottom = 12))
 
         val card = ui.card()
-        card.addView(ui.label(if (create) "Create your vault" else "Welcome back", 18f, bold = true))
+        card.addView(
+            ui.label(getString(if (create) R.string.vault_create else R.string.welcome_back), 18f, bold = true),
+        )
         card.addView(
             ui.label(
-                when {
-                    create -> "Choose a long passphrase. It cannot be recovered if you forget it."
-                    bioReady -> "Use your fingerprint, or enter your passphrase."
-                    else -> "Enter your passphrase to unlock your notes."
-                },
+                getString(
+                    when {
+                        create -> R.string.hint_new_passphrase
+                        bioReady -> R.string.hint_fingerprint_or_passphrase
+                        else -> R.string.hint_passphrase
+                    },
+                ),
                 14f,
                 p.muted,
             ),
@@ -588,10 +592,10 @@ class NotesActivity : Activity() {
         if (create) card.addView(pass2, ui.lp(top = 10))
 
         val advanced = ui.column().apply { visibility = View.GONE }
-        advanced.addView(ui.label("Vault folder", 13f, p.muted), ui.lp(top = 14, bottom = 4))
+        advanced.addView(ui.label(getString(R.string.vault_folder), 13f, p.muted), ui.lp(top = 14, bottom = 4))
         advanced.addView(folder, ui.lp())
         advanced.addView(
-            ui.label("Device name (different on every device)", 13f, p.muted),
+            ui.label(getString(R.string.device_name), 13f, p.muted),
             ui.lp(top = 12, bottom = 4),
         )
         advanced.addView(device, ui.lp())
@@ -599,7 +603,10 @@ class NotesActivity : Activity() {
         col.addView(card, ui.lp())
 
         if (bioReady) {
-            col.addView(ui.primaryButton("👆  Unlock with fingerprint") { fingerprint() }, ui.lp(top = 16))
+            col.addView(
+                ui.primaryButton("👆  " + getString(R.string.unlock_fingerprint)) { fingerprint() },
+                ui.lp(top = 16),
+            )
             val b = ui.outlineButton(buttonLabel) { go() }
             passButton = b
             col.addView(b, ui.lp(top = 10))
@@ -609,27 +616,27 @@ class NotesActivity : Activity() {
             col.addView(b, ui.lp(top = 16))
         }
         col.addView(
-            ui.textButton(if (create) "I already have a vault" else "Create a new vault instead") {
+            ui.textButton(getString(if (create) R.string.have_vault else R.string.new_vault_instead)) {
                 showUnlock(null, !create, folder.text.toString().trim(), device.text.toString().trim())
             },
             ui.lp(top = 4),
         )
         col.addView(
-            ui.textButton("Vault folder & device") {
+            ui.textButton(getString(R.string.folder_and_device)) {
                 advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             },
             ui.lp(),
         )
         if (bioReady) {
             col.addView(
-                ui.textButton("Turn off fingerprint unlock") {
+                ui.textButton(getString(R.string.fingerprint_off)) {
                     bio.disable()
                     showUnlock()
                 },
                 ui.lp(),
             )
         }
-        col.addView(ui.textButton("About") { showAbout { showUnlock() } }, ui.lp())
+        col.addView(ui.textButton(getString(R.string.about)) { showAbout { showUnlock() } }, ui.lp())
         show(scrolled(col))
 
         autoPrompt = if (bioReady) {
@@ -641,13 +648,17 @@ class NotesActivity : Activity() {
 
     // ------------------------------------------------------------------ about
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     @Suppress("DEPRECATION")
     private fun appVersion(): String =
         (try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) {
             null
-        }) ?: "unknown"
+        }) ?: getString(R.string.version_unknown)
 
     private fun showAbout(back: () -> Unit) {
         onBack = back
@@ -656,24 +667,23 @@ class NotesActivity : Activity() {
 
         val header = ui.row()
         header.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
-        header.addView(ui.label("About", 28f, bold = true), ui.lp(width = 0, weight = 1f))
+        header.addView(ui.label(getString(R.string.about), 28f, bold = true), ui.lp(width = 0, weight = 1f))
         col.addView(header, ui.lp(bottom = 16))
 
-        col.addView(ui.label("Secure Notes", 22f, bold = true))
-        col.addView(ui.label("Version ${appVersion()}", 14f, p.muted), ui.lp(bottom = 16))
+        col.addView(ui.label(getString(R.string.app_title), 22f, bold = true))
+        col.addView(
+            ui.label(getString(R.string.about_version, Lang.digits(this, appVersion())), 14f, p.muted),
+            ui.lp(bottom = 16),
+        )
 
         val open = ui.card()
-        open.addView(ui.label("Open source and free to use", 18f, bold = true))
+        open.addView(ui.label(getString(R.string.about_open_title), 18f, bold = true))
         open.addView(
-            ui.label(
-                "Secure Notes is free, and its source code is open. It is released under the " +
-                    "MIT licence: anyone may use, copy, change and share it at no cost.",
-                15f,
-            ),
+            ui.label(getString(R.string.about_open_body), 15f),
             ui.lp(top = 6),
         )
         open.addView(
-            ui.primaryButton("View the source code") {
+            ui.primaryButton(getString(R.string.view_source)) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
                 } catch (e: ActivityNotFoundException) {
@@ -685,23 +695,15 @@ class NotesActivity : Activity() {
         col.addView(open, ui.lp(bottom = 12))
 
         val privacy = ui.card()
-        privacy.addView(ui.label("Private by design", 18f, bold = true))
+        privacy.addView(ui.label(getString(R.string.about_privacy_title), 18f, bold = true))
         privacy.addView(
-            ui.label(
-                "• Your notes are encrypted on this phone with Argon2id and XChaCha20-Poly1305.\n" +
-                    "• The app has no internet permission. It never sends your notes anywhere, " +
-                    "and it has no ads, no tracking and no accounts.\n" +
-                    "• Syncing is done by a separate app of your choice, such as Syncthing, " +
-                    "which only copies the encrypted files.\n" +
-                    "• Files you export as text or PDF are not encrypted.",
-                15f,
-            ),
+            ui.label(getString(R.string.about_privacy_body), 15f),
             ui.lp(top = 6),
         )
         col.addView(privacy, ui.lp(bottom = 12))
 
         col.addView(
-            ui.banner("Pre-release software. It has not been reviewed by a security expert yet. Use fake data only."),
+            ui.banner(getString(R.string.prerelease_long)),
             ui.lp(),
         )
         show(scrolled(col))
@@ -719,12 +721,12 @@ class NotesActivity : Activity() {
         titles.addView(ui.label(subtitle, 14f, p.muted))
         row.addView(titles, ui.lp(width = 0, weight = 1f))
         row.addView(ui.pill("⚙", filled = false) { showSettings() }, ui.lp(width = WRAP, end = 8))
-        row.addView(ui.pill("🔒 Lock", filled = false) { lockNow() }, ui.lp(width = WRAP))
+        row.addView(ui.pill("🔒 " + getString(R.string.lock), filled = false) { lockNow() }, ui.lp(width = WRAP))
         return row
     }
 
     private fun searchField(onChange: () -> Unit): View {
-        val search = ui.field(query, "Search titles and categories")
+        val search = ui.field(query, getString(R.string.search_hint))
         search.onChanged {
             query = search.text.toString()
             onChange()
@@ -737,29 +739,29 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
         val categories = notes.map { it.category }.distinct().size
-        val subtitle = "${notes.size} ${if (notes.size == 1) "note" else "notes"} · " +
-            "$categories ${if (categories == 1) "category" else "categories"}"
-        col.addView(header("Notes", subtitle, null), ui.lp(bottom = 12))
+        val subtitle = resources.getQuantityString(R.plurals.note_count, notes.size, Lang.number(this, notes.size)) +
+            " · " +
+            resources.getQuantityString(R.plurals.category_count, categories, Lang.number(this, categories))
+        col.addView(header(getString(R.string.notes_title), subtitle, null), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
+            col.addView(ui.banner(getString(R.string.unreadable_files, warnings)), ui.lp(bottom = 12))
         }
         val drafts = notes.count { it.category == DRAFT_CATEGORY }
         if (drafts > 0) {
-            val text = if (drafts == 1) {
-                "You have 1 unsaved draft. Open the Drafts tile to continue it."
-            } else {
-                "You have $drafts unsaved drafts. Open the Drafts tile to continue them."
-            }
+            val text = resources.getQuantityString(R.plurals.unsaved_drafts, drafts, Lang.number(this, drafts))
             col.addView(ui.banner(text), ui.lp(bottom = 12))
         }
         if (notes.any { it.conflict }) {
             col.addView(
-                ui.banner("Some notes were edited on two devices. Open a tile marked CONFLICT to choose which version to keep."),
+                ui.banner(getString(R.string.conflict_tiles_banner)),
                 ui.lp(bottom = 12),
             )
         }
-        col.addView(ui.outlineButton("＋  New category") { askNewCategory() }, ui.lp(bottom = 12))
+        col.addView(
+            ui.outlineButton("＋  " + getString(R.string.new_category)) { askNewCategory() },
+            ui.lp(bottom = 12),
+        )
         if (notes.isNotEmpty()) col.addView(searchField { fillHome() }, ui.lp(bottom = 12))
 
         host = ui.column()
@@ -771,7 +773,10 @@ class NotesActivity : Activity() {
     private fun fillHome() {
         host.removeAllViews()
         if (notes.isEmpty()) {
-            host.addView(ui.emptyState("No notes yet", "Tap + to write your first note."), ui.lp(top = 24))
+            host.addView(
+                ui.emptyState(getString(R.string.no_notes_title), getString(R.string.no_notes_body)),
+                ui.lp(top = 24),
+            )
             return
         }
         val q = query.trim().lowercase()
@@ -781,7 +786,7 @@ class NotesActivity : Activity() {
             }
             if (hits.isEmpty()) {
                 host.addView(
-                    ui.emptyState("No matching notes", "Try a different search."),
+                    ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_body)),
                     ui.lp(top = 24),
                 )
             } else {
@@ -833,26 +838,31 @@ class NotesActivity : Activity() {
         val inCat = notes.filter { it.category == cat }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
-        val subtitle = if (inCat.size == 1) "1 note" else "${inCat.size} notes"
-        col.addView(header(cat.ifEmpty { "uncategorized" }, subtitle, { goHome() }), ui.lp(bottom = 12))
+        val subtitle = resources.getQuantityString(R.plurals.note_count, inCat.size, Lang.number(this, inCat.size))
+        val catTitle = when (cat) {
+            DRAFT_CATEGORY -> getString(R.string.drafts)
+            "" -> getString(R.string.uncategorized)
+            else -> cat
+        }
+        col.addView(header(catTitle, subtitle, { goHome() }), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner("Some files could not be read:\n$warnings"), ui.lp(bottom = 12))
+            col.addView(ui.banner(getString(R.string.unreadable_files, warnings)), ui.lp(bottom = 12))
         }
         if (cat == DRAFT_CATEGORY) {
             col.addView(
-                ui.banner("Drafts are notes you did not save. Open one to continue it."),
+                ui.banner(getString(R.string.drafts_banner)),
                 ui.lp(bottom = 12),
             )
         }
         if (inCat.any { it.conflict }) {
             col.addView(
-                ui.banner("Open a note marked CONFLICT to choose which version to keep."),
+                ui.banner(getString(R.string.conflict_notes_banner)),
                 ui.lp(bottom = 12),
             )
         }
         col.addView(
-            ui.outlineButton("Export this category (PDF / text)") {
+            ui.outlineButton(getString(R.string.export_category)) {
                 askExport("category-" + safeName(cat, "category")) {
                     buildCategoryLines(cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
                 }
@@ -901,7 +911,10 @@ class NotesActivity : Activity() {
         val money = openCategory?.let { isMoneyCategory(it) } == true
         if (money) host.addView(totalCard(visible, q.isNotEmpty()), ui.lp(bottom = 12))
         if (visible.isEmpty()) {
-            host.addView(ui.emptyState("No matching notes", "Try a different search."), ui.lp(top = 12))
+            host.addView(
+                ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_body)),
+                ui.lp(top = 12),
+            )
             return
         }
         for (n in visible) {

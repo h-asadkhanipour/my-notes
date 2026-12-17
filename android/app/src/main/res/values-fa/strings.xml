@@ -8,6 +8,14 @@
         <item quantity="one">%1$s یادداشت</item>
         <item quantity="other">%1$s یادداشت</item>
     </plurals>
+    <plurals name="category_count">
+        <item quantity="one">%1$s دسته</item>
+        <item quantity="other">%1$s دسته</item>
+    </plurals>
+    <plurals name="unsaved_drafts">
+        <item quantity="one">%1$s پیش‌نویس ذخیره‌نشده دارید. برای ادامه، کاشی پیش‌نویس‌ها را باز کنید.</item>
+        <item quantity="other">%1$s پیش‌نویس ذخیره‌نشده دارید. برای ادامه، کاشی پیش‌نویس‌ها را باز کنید.</item>
+    </plurals>
     <string name="bio_create_key_failed">ساخت کلید اثر انگشت ممکن نشد</string>
     <string name="bio_enable_title">فعال کردن ورود با اثر انگشت</string>
     <string name="bio_store_failed">ذخیرهٔ گذرواژه ممکن نشد</string>
@@ -19,4 +27,43 @@
     <string name="bio_check_failed">بررسی اثر انگشت ناموفق بود.</string>
     <string name="bio_touch_sensor">حسگر اثر انگشت را لمس کنید</string>
     <string name="bio_use_passphrase">استفاده از گذرواژه</string>
+    <string name="app_title">یادداشت‌های امن</string>
+    <string name="app_tagline">یادداشت‌های شما، رمزگذاری‌شده روی همین دستگاه.</string>
+    <string name="passphrases_differ">دو گذرواژه یکسان نیستند</string>
+    <string name="prerelease_short">نسخهٔ پیش از انتشار: فقط از دادهٔ ساختگی استفاده کنید.</string>
+    <string name="prerelease_long">این نرم‌افزار پیش از انتشار است و هنوز کارشناس امنیت آن را بررسی نکرده است. فقط از دادهٔ ساختگی استفاده کنید.</string>
+    <string name="unlock_for_receipt">برای ذخیرهٔ رسید دریافتی، قفل را باز کنید.</string>
+    <string name="vault_create">گاوصندوق خود را بسازید</string>
+    <string name="welcome_back">خوش آمدید</string>
+    <string name="hint_new_passphrase">گذرواژه‌ای طولانی انتخاب کنید. اگر فراموشش کنید، بازیابی نمی‌شود.</string>
+    <string name="hint_fingerprint_or_passphrase">از اثر انگشت استفاده کنید یا گذرواژه را وارد کنید.</string>
+    <string name="hint_passphrase">برای باز کردن یادداشت‌ها گذرواژه را وارد کنید.</string>
+    <string name="vault_folder">پوشهٔ گاوصندوق</string>
+    <string name="device_name">نام دستگاه (در هر دستگاه متفاوت)</string>
+    <string name="unlock_fingerprint">باز کردن با اثر انگشت</string>
+    <string name="have_vault">از قبل گاوصندوق دارم</string>
+    <string name="new_vault_instead">ساخت گاوصندوق جدید</string>
+    <string name="folder_and_device">پوشهٔ گاوصندوق و دستگاه</string>
+    <string name="fingerprint_off">غیرفعال کردن ورود با اثر انگشت</string>
+    <string name="about">درباره</string>
+    <string name="about_version">نسخهٔ %1$s</string>
+    <string name="version_unknown">نامشخص</string>
+    <string name="about_open_title">متن‌باز و رایگان</string>
+    <string name="about_open_body">یادداشت‌های امن رایگان است و کد منبع آن باز است. با پروانهٔ MIT منتشر شده است: هر کسی می‌تواند آن را بدون هزینه استفاده، کپی، تغییر و به اشتراک بگذارد.</string>
+    <string name="view_source">مشاهدهٔ کد منبع</string>
+    <string name="about_privacy_title">خصوصی از پایه</string>
+    <string name="about_privacy_body">• یادداشت‌های شما روی این گوشی با Argon2id و XChaCha20-Poly1305 رمزگذاری می‌شوند.\n• برنامه مجوز اینترنت ندارد. یادداشت‌ها را به هیچ جا نمی‌فرستد و تبلیغ، ردیابی و حساب کاربری ندارد.\n• همگام‌سازی با برنامهٔ جداگانهٔ دلخواه شما، مانند Syncthing، انجام می‌شود که فقط فایل‌های رمزشده را کپی می‌کند.\n• فایل‌هایی که به صورت متن یا PDF خروجی می‌گیرید رمزگذاری نشده‌اند.</string>
+    <string name="lock">قفل</string>
+    <string name="search_hint">جستجو در عنوان‌ها و دسته‌ها</string>
+    <string name="notes_title">یادداشت‌ها</string>
+    <string name="unreadable_files">برخی فایل‌ها خوانده نشدند:\n%1$s</string>
+    <string name="conflict_tiles_banner">برخی یادداشت‌ها روی دو دستگاه ویرایش شده‌اند. کاشی دارای نشان تعارض را باز کنید و نسخهٔ موردنظر را انتخاب کنید.</string>
+    <string name="conflict_notes_banner">یادداشت دارای نشان تعارض را باز کنید و نسخهٔ موردنظر را انتخاب کنید.</string>
+    <string name="new_category">دستهٔ جدید</string>
+    <string name="no_notes_title">هنوز یادداشتی نیست</string>
+    <string name="no_notes_body">برای نوشتن اولین یادداشت، + را بزنید.</string>
+    <string name="no_match_title">یادداشتی پیدا نشد</string>
+    <string name="no_match_body">عبارت دیگری را جستجو کنید.</string>
+    <string name="drafts_banner">پیش‌نویس‌ها یادداشت‌هایی هستند که ذخیره نکرده‌اید. برای ادامه، یکی را باز کنید.</string>
+    <string name="export_category">خروجی این دسته (PDF / متن)</string>
 </resources>
