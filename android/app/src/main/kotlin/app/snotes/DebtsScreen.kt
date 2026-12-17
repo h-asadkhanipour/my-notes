@@ -280,9 +280,49 @@ class DebtsScreen(private val a: NotesActivity) {
             a.getString(R.string.bd_monthly_label),
             ltr = true,
         )
-        val year = ui.field(Lang.localizeDigits(first.year.toString(), tag()), a.getString(R.string.bd_year), ltr = true)
-        val month = ui.field(Lang.localizeDigits(first.month.toString(), tag()), a.getString(R.string.bd_month), ltr = true)
-        val day = ui.field(Lang.localizeDigits(first.day.toString(), tag()), a.getString(R.string.bd_day), ltr = true)
+        var selYear = first.year
+        var selMonth = first.month
+        var selDay = first.day
+        val years = if (cal == CalKind.JALALI) (1380..1450).toList() else (2001..2072).toList()
+        val monthNames = a.resources.getStringArray(
+            if (cal == CalKind.JALALI) R.array.bd_months_jalali else R.array.bd_months_gregorian,
+        ).toList()
+        lateinit var yearBtn: TextView
+        lateinit var monthBtn: TextView
+        lateinit var dayBtn: TextView
+
+        fun refreshDate() {
+            selDay = minOf(selDay, JalaliDate.monthLength(selYear, selMonth, cal))
+            yearBtn.text = Lang.localizeDigits(selYear.toString(), tag())
+            monthBtn.text = monthNames[selMonth - 1]
+            dayBtn.text = Lang.localizeDigits(selDay.toString(), tag())
+        }
+
+        fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) {
+            AlertDialog.Builder(a)
+                .setTitle(title)
+                .setItems(items.toTypedArray()) { _, index ->
+                    onPick(index)
+                    refreshDate()
+                }
+                .show()
+        }
+
+        yearBtn = ui.outlineButton("") {
+            choose(a.getString(R.string.bd_year), years.map { Lang.localizeDigits(it.toString(), tag()) }) {
+                selYear = years[it]
+            }
+        }
+        monthBtn = ui.outlineButton("") {
+            choose(a.getString(R.string.bd_month), monthNames) { selMonth = it + 1 }
+        }
+        dayBtn = ui.outlineButton("") {
+            val days = (1..JalaliDate.monthLength(selYear, selMonth, cal)).toList()
+            choose(a.getString(R.string.bd_day), days.map { Lang.localizeDigits(it.toString(), tag()) }) {
+                selDay = days[it]
+            }
+        }
+        refreshDate()
         val count = ui.field(
             Lang.localizeDigits((ex?.debt?.count ?: 12).toString(), tag()),
             a.getString(R.string.bd_count),
@@ -294,10 +334,7 @@ class DebtsScreen(private val a: NotesActivity) {
         fun save() {
             val n = name.text.toString().trim()
             val m = parseAmount(monthly.text.toString())
-            val y = intOf(year)
-            val mo = intOf(month)
-            val d = intOf(day)
-            val date = if (y != null && mo != null && d != null) JalaliDate.validDate(y, mo, d, cal) else null
+            val date = JalaliDate.validDate(selYear, selMonth, selDay, cal)
             val c = intOf(count)
             if (n.isEmpty()) {
                 a.toast(a.getString(R.string.bd_err_name))
@@ -354,10 +391,17 @@ class DebtsScreen(private val a: NotesActivity) {
 
         val calName = a.getString(if (cal == CalKind.JALALI) R.string.bd_cal_jalali else R.string.bd_cal_gregorian)
         col.addView(ui.label(a.getString(R.string.bd_first_due, calName), 13f, p.muted), ui.lp(bottom = 4))
-        val dateRow = ui.row()
-        dateRow.addView(year, ui.lp(width = 0, weight = 1.4f, end = 8))
-        dateRow.addView(month, ui.lp(width = 0, weight = 1f, end = 8))
-        dateRow.addView(day, ui.lp(width = 0, weight = 1f))
+        fun dateCell(label: String, btn: TextView): LinearLayout {
+            val cell = ui.column()
+            cell.addView(ui.label(label, 12f, p.muted), ui.lp(bottom = 4))
+            cell.addView(btn, ui.lp())
+            return cell
+        }
+        // Always year (left), month (middle), day (right), also in Persian.
+        val dateRow = ui.row().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR }
+        dateRow.addView(dateCell(a.getString(R.string.bd_year), yearBtn), ui.lp(width = 0, weight = 1.2f, end = 8))
+        dateRow.addView(dateCell(a.getString(R.string.bd_month), monthBtn), ui.lp(width = 0, weight = 1.5f, end = 8))
+        dateRow.addView(dateCell(a.getString(R.string.bd_day), dayBtn), ui.lp(width = 0, weight = 0.9f))
         col.addView(dateRow, ui.lp(bottom = 16))
 
         col.addView(ui.label(a.getString(R.string.bd_count), 13f, p.muted), ui.lp(bottom = 4))

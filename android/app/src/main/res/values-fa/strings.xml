@@ -199,4 +199,32 @@
     <string name="bd_err_date">تاریخ اولین سررسید معتبر نیست</string>
     <string name="bd_err_count">تعداد اقساط باید بین ۱ و ۶۰۰ باشد</string>
     <string name="bd_reserved">«%1$s» برای بدهی‌های بانکی رزرو شده است. دسته دیگری انتخاب کنید.</string>
+    <string-array name="bd_months_jalali">
+        <item>فروردین</item>
+        <item>اردیبهشت</item>
+        <item>خرداد</item>
+        <item>تیر</item>
+        <item>مرداد</item>
+        <item>شهریور</item>
+        <item>مهر</item>
+        <item>آبان</item>
+        <item>آذر</item>
+        <item>دی</item>
+        <item>بهمن</item>
+        <item>اسفند</item>
+    </string-array>
+    <string-array name="bd_months_gregorian">
+        <item>ژانویه</item>
+        <item>فوریه</item>
+        <item>مارس</item>
+        <item>آوریل</item>
+        <item>مه</item>
+        <item>ژوئن</item>
+        <item>ژوئیه</item>
+        <item>اوت</item>
+        <item>سپتامبر</item>
+        <item>اکتبر</item>
+        <item>نوامبر</item>
+        <item>دسامبر</item>
+    </string-array>
 </resources>

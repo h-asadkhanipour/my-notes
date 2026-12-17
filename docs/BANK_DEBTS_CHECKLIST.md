@@ -93,6 +93,15 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 - [x] `android/README.md`: describe Bank Debts, the language choice and the reserved category; list the new Kotlin files.
 
+### Round 2: date picker and drafts (requested after v0.4.0)
+
+- [x] Date fields in the debt form: always in the order year (left), month (middle), day (right), also in Persian right to left, so that row is forced left to right. Default (change if you disagree): the order is the same for both calendars.
+- [x] Better date selection in the debt form: tap-to-pick selectors for year, month and day instead of typing numbers; month shows its name in the calendar of the language; the day list follows the month length (Jalali and Gregorian, leap years). Default (change if you disagree): three selectors in one row, today's date when the form is new.
+- [ ] Moved to the next release (0.6.0); needs `NotesActivity.part01` and `part02` pasted alone: Save a draft of a new debt like other notes: the form is kept as an encrypted draft in the `Drafts` category after 10 seconds of typing and when the screen is left, appears in the Drafts tile, and is removed when the debt is saved. Opening a debt draft returns to the debt form with the fields filled. Default (change if you disagree): same mechanism and delay as ordinary note drafts.
+- [x] Strings for the new labels in both `strings.xml` files, with the same keys in both (checked by `android-apk.yml`).
+- [x] Developer guide: `docs/DEVELOPER_GUIDE.md` and a short `AGENTS.md` at the repository root, saying that no local Rust or Android toolchain is needed because GitHub Actions builds and tests everything; linked from `README.md`.
+- [ ] New release now, without the debt draft (your request; the draft goes to 0.6.0): bump to `0.5.0` in `Cargo.toml`, run through CI, tag `v0.5.0` (D15 to D17 apply again).
+
 ### Release
 
 - [x] Done: latest tag is `v0.3.0`, so the next tag is `v0.4.0`; `Cargo.toml` and `Cargo.lock` already say 0.4.0. Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).
