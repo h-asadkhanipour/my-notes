@@ -96,7 +96,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 ### Release
 
 - [x] Done: latest tag is `v0.3.0`, so the next tag is `v0.4.0`; `Cargo.toml` and `Cargo.lock` already say 0.4.0. Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).
-- [ ] CI and Android APK are green for commit ad843bf. Remaining: create and push the tag `v0.4.0` (D16); check with `gh run list --workflow android-apk.yml --limit 2` and `gh release view` that the apk is attached.
+- [x] Done: CI and Android APK were green for commit ad843bf, tag `v0.4.0` was pushed, the `release.yml` run is green, and the GitHub release (pre-release) has `snotes-v0.4.0.apk` and its `.sha256` file. Original task text: (D16); check with `gh run list --workflow android-apk.yml --limit 2` and `gh release view` that the apk is attached.
 
 ## Verification
 
@@ -122,4 +122,5 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] The `Biometric.kt` paste was cut off partway; it has since been pasted in full.
 - [x] `java.time` needs Android API 26 or core library desugaring: `minSdk` is 30, so nothing is needed.
 - [x] Each mark-paid adds a record to the vault file, and there is no compaction yet. Default (change if you disagree): accepted for this release; compaction is already listed as not implemented in `README.md` and is a separate project.
+- [ ] Check by hand on the phone after installing v0.4.0 (`gh release download v0.4.0 --pattern '*.apk' --dir ~/storage/downloads`): the calendar values and the debt examples under Verification, the language switch on the first page, and that a shared receipt survives `recreate()`. Report any problem and it becomes a new task.
 - [x] Local `cargo test` cannot run in Termux (its Rust install has no usable std). Tests and builds are done by GitHub Actions (`ci.yml`, `android-apk.yml`, `release.yml`), so Verification is checked from the CI results, not locally.
