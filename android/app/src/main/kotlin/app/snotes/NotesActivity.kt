@@ -83,21 +83,21 @@ private fun EditText.onChanged(action: () -> Unit) {
  */
 class NotesActivity : Activity() {
 
-    private lateinit var p: Palette
-    private lateinit var ui: Ui
+    internal lateinit var p: Palette
+    internal lateinit var ui: Ui
     private lateinit var bio: Biometric
     private lateinit var host: LinearLayout
 
     private val handler = Handler(Looper.getMainLooper())
 
     private var busy = false
-    private var onBack: (() -> Unit)? = null
+    internal var onBack: (() -> Unit)? = null
     private var autoPrompt: (() -> Unit)? = null
 
     // Saves the draft of the editor that is on screen (new notes only).
     private var editorFlush: (() -> Unit)? = null
 
-    private var notes: List<NoteRow> = emptyList()
+    internal var notes: List<NoteRow> = emptyList()
     private var openCategory: String? = null
     private var query = ""
 
@@ -172,12 +172,12 @@ class NotesActivity : Activity() {
     private fun currentDir(): String =
         prefs().getString("dir", null) ?: File(filesDir, "vault").absolutePath
 
-    private fun toast(message: String) {
+    internal fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     @Suppress("DEPRECATION")
-    private fun show(view: View) {
+    internal fun show(view: View) {
         screenId++
         handler.removeCallbacksAndMessages(null)
         editorFlush = null
@@ -189,14 +189,14 @@ class NotesActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else mask, mask)
     }
 
-    private fun scrolled(content: View): ScrollView = ScrollView(this).apply {
+    internal fun scrolled(content: View): ScrollView = ScrollView(this).apply {
         setBackgroundColor(p.bg)
         isFillViewport = true
         addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
     }
 
     /** A scrolling screen with the round "+" button in the corner. */
-    private fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
+    internal fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
         val root = FrameLayout(this).apply { setBackgroundColor(p.bg) }
         root.addView(
             ScrollView(this).apply { addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) },
@@ -217,7 +217,7 @@ class NotesActivity : Activity() {
     }
 
     /** Runs slow work (key derivation takes a second or two) off the UI thread. */
-    private fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
+    internal fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
         if (busy) return
         busy = true
         Thread {

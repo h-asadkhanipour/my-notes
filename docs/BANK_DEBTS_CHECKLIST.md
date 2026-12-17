@@ -77,7 +77,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 ### Bank Debts screen
 
-- [ ] `NotesActivity.kt`: change the helpers the new file needs (`ui`, `notes`, `show`, `screen`, `scrolled`, `inBackground`, `toast`, note opening) from `private` to `internal`.
+- [ ] `NotesActivity.kt`: change the helpers the new file needs (`ui`, `notes`, `show`, `screen`, `scrolled`, `inBackground`, `toast`, note opening) from `private` to `internal`. `DebtsScreen.kt` also needs `p` (colors) and `onBack` (back button). Done: all except note opening, which is further down the file.
 - [ ] `NotesActivity.kt`, home screen: add an always visible "Bank Debts" entry next to the "New category" button, and leave `bank debts` out of the ordinary category tiles. A search result in that category opens the Bank Debts detail.
 - [ ] New `DebtsScreen.kt`, list: load bodies with `NativeVault.show` inside `inBackground`. Top card: due this month (unpaid, including delayed), total left, number of remaining debts. Each row: name, monthly payment, next due date, paid k of n, overdue or finished mark. `+` opens the form.
 - [ ] Same file, detail: one row per month with number, due date, amount and paid state; tap toggles paid and saves with `NativeVault.edit`. Buttons for edit and delete (with confirmation, then back to the list).
