@@ -109,6 +109,12 @@ class NotesActivity : Activity() {
     private var pendingShare: Shared? = null
     private var sharedAt = 0L
 
+    private companion object {
+        // Survives recreate() when the language is changed.
+        var carriedShare: Shared? = null
+        var carriedAt = 0L
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // No screenshots, and no preview in the recent-apps list.
@@ -126,6 +132,13 @@ class NotesActivity : Activity() {
                 sharedAt = SystemClock.elapsedRealtime()
             }
         }
+        if (savedInstanceState != null) {
+            carriedShare?.let { share ->
+                pendingShare = share
+                sharedAt = carriedAt
+            }
+        }
+        carriedShare = null
         showUnlock()
     }
 
@@ -174,6 +187,24 @@ class NotesActivity : Activity() {
 
     internal fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    /** Translates the few messages that notes-android/src/api.rs produces; others are shown as they are. */
+    internal fun localizeError(message: String?): String? = when {
+        message == null -> null
+        message == "wrong passphrase" -> getString(R.string.p4_err_wrong_passphrase)
+        message == "vault is locked" -> getString(R.string.p4_err_locked)
+        message.startsWith("text must not contain the control characters") -> getString(R.string.p4_err_control)
+        else -> message
+    }
+
+    /** Saves the language and rebuilds the screen. A shared receipt that is waiting is carried over. */
+    private fun setLanguage(code: String) {
+        if (Lang.code(this) == code) return
+        carriedShare = pendingShare
+        carriedAt = sharedAt
+        Lang.set(this, code)
+        recreate()
     }
 
     @Suppress("DEPRECATION")
@@ -228,7 +259,7 @@ class NotesActivity : Activity() {
                     onSuccess = done,
                     onFailure = {
                         onFail()
-                        toast(it.message ?: getString(R.string.p0_error_generic))
+                        toast(localizeError(it.message) ?: getString(R.string.p0_error_generic))
                     },
                 )
             }
@@ -261,7 +292,7 @@ class NotesActivity : Activity() {
         try {
             notes = NativeVault.list()
         } catch (e: VaultException) {
-            showUnlock(e.message)
+            showUnlock(localizeError(e.message))
             return
         }
         val share = takeShare()
@@ -552,6 +583,16 @@ class NotesActivity : Activity() {
             gravity = Gravity.CENTER
             background = ui.shape(p.primary, 24)
         }
+        val langRow = ui.row().apply { gravity = Gravity.CENTER_HORIZONTAL }
+        langRow.addView(
+            ui.pill("English", filled = Lang.code(this) == Lang.EN) { setLanguage(Lang.EN) },
+            ui.lp(width = WRAP, end = 8),
+        )
+        langRow.addView(
+            ui.pill("فارسی", filled = Lang.code(this) == Lang.FA) { setLanguage(Lang.FA) },
+            ui.lp(width = WRAP),
+        )
+        col.addView(langRow, ui.lp(bottom = 20))
         col.addView(badge, LinearLayout.LayoutParams(dp(76), dp(76)))
         col.addView(centered(ui.label(getString(R.string.app_title), 28f, bold = true)), ui.lp(top = 16))
         col.addView(
@@ -991,7 +1032,7 @@ class NotesActivity : Activity() {
         val versions = try {
             NativeVault.show(id)
         } catch (e: VaultException) {
-            toast(e.message ?: getString(R.string.p3_read_failed))
+            toast(localizeError(e.message) ?: getString(R.string.p3_read_failed))
             return
         }
         if (versions.size == 1 && !versions[0].deleted) {

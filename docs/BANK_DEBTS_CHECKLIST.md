@@ -66,7 +66,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 - [x] New `Lang.kt`: read and write preference `lang` (`en` or `fa`) in the `snotes` SharedPreferences; wrap a `Context` with that locale and its layout direction using `createConfigurationContext`; format numbers (D13).
 - [x] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
-- [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work. Needs `tmp_paste/NotesActivity.part00` pasted (for `onStop` and `pendingShare`).
+- [x] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work. Needs `tmp_paste/NotesActivity.part00` pasted (for `onStop` and `pendingShare`).
 - [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
 - [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`. `part00` is done up to the first lines of `submit` inside `showUnlock` (helpers, share dialog, export dialog, new category, fingerprint, settings, passphrase dialog, field hints, button label, first two toasts). The rest of `showUnlock` and the other literals after it in `part01` remain; the last paste was cut off inside `submit`, so `part01` must be pasted alone.
 - [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
@@ -75,7 +75,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
 - [x] `Biometric.kt`: move every user-visible literal to resources.
 - [x] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`. `Export.kt` has been read in full: `buildNoteLines` and `buildCategoryLines` need a `Context` parameter (labels "Category:", "Amount:", "Exported on", "Total:", "not counted", the note count plural, "(no title)", "uncategorized", and the `Could not ...` IOException messages), so every caller must change in the same round. Done: all labels use `p3_export_*` strings, both builders take a `Context`, both callers in `NotesActivity.kt` are updated, and the PDF text direction follows the layout direction (right to left in Persian). Digits in the exported amounts stay as formatted by `formatAmount`.
-- [ ] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
+- [x] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
 - [ ] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
 
 ### Bank Debts screen

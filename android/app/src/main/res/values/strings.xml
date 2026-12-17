@@ -155,4 +155,7 @@
     <string name="p3_export_not_counted">%1$s of %2$s notes are not counted (no amount, or in conflict).</string>
     <string name="p3_export_err_create">Could not create the file in Downloads</string>
     <string name="p3_export_err_open">Could not open the file for writing</string>
+    <string name="p4_err_wrong_passphrase">Wrong passphrase</string>
+    <string name="p4_err_locked">The vault is locked</string>
+    <string name="p4_err_control">Text must not contain the control characters U+001E or U+001F</string>
 </resources>

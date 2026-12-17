@@ -155,4 +155,7 @@
     <string name="p3_export_not_counted">%1$s از %2$s یادداشت شمرده نشدند (مبلغ ندارند یا در تداخل‌اند).</string>
     <string name="p3_export_err_create">ساخت فایل در Downloads ممکن نبود</string>
     <string name="p3_export_err_open">باز کردن فایل برای نوشتن ممکن نبود</string>
+    <string name="p4_err_wrong_passphrase">گذرواژه اشتباه است</string>
+    <string name="p4_err_locked">گاوصندوق قفل است</string>
+    <string name="p4_err_control">متن نباید شامل نویسه‌های کنترلی U+001E یا U+001F باشد</string>
 </resources>
