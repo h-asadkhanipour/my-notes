@@ -116,4 +116,8 @@ object JalaliDate {
 
     fun format(date: CalDate): String =
         "%04d-%02d-%02d".format(java.util.Locale.US, date.year, date.month, date.day)
+
+    /** The date as shown on screen and in exports: yyyy/mm/dd. Storage keeps yyyy-mm-dd. */
+    fun display(date: CalDate): String =
+        "%04d/%02d/%02d".format(java.util.Locale.US, date.year, date.month, date.day)
 }

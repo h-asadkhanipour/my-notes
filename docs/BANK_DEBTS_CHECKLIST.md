@@ -102,6 +102,32 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] Developer guide: `docs/DEVELOPER_GUIDE.md` and a short `AGENTS.md` at the repository root, saying that no local Rust or Android toolchain is needed because GitHub Actions builds and tests everything; linked from `README.md`.
 - [x] Done: release v0.5.0 published (CI, Android APK and Release runs green; apk and .sha256 attached), without the debt draft (your request; the draft goes to 0.6.0). Bump to `0.5.0` in `Cargo.toml`, run through CI, tag `v0.5.0` (D15 to D17 apply again).
 
+### Round 3: date format, people debts, Persian todo name (requested after v0.5.0)
+
+Decisions taken in this round:
+
+- [x] D18: person debts go both ways, chosen per receipt: money I owe a person and money a person owes me.
+- [x] D19: the receipt editor gets a switch "record this in a person's account" above the amount, with one Save button.
+- [x] D20: a new "People debts" button on the home screen next to Bank Debts, with its own list, totals and a settled mark.
+- [x] D21: saving a receipt with the switch on is a payment to that person: their balance goes down and the receipt is saved as a normal receipt too.
+- [x] D22: dates everywhere on screen and in exports are `yyyy/mm/dd` (Persian digits in Persian); storage stays `yyyy-mm-dd`, so old vaults open. Default (change if you disagree).
+- [x] D23: the Persian name of the `todo` suggestion is «لیست کارها». Default (change if you disagree).
+- [x] D24: each person account is a note in the reserved category `people debts` (encrypted, syncs, no Rust or format change): title = person name, body = direction, and a list of entries (debt added, payment received or made). Default (change if you disagree).
+- [x] D25: an account with balance zero or below is marked settled; a payment above the balance is allowed and shown as settled. Default (change if you disagree).
+
+Tasks:
+
+- [x] Date display helper `JalaliDate.display` and the Bank Debts date texts use it.
+- [ ] Dates in exports and every other screen use `yyyy/mm/dd`. Needs `Export.kt` pasted.
+- [ ] Persian name of the `todo` suggestion changed to «لیست کارها». Needs `values-fa/strings.xml` pasted alone.
+- [ ] New `PersonDebt.kt` (parser, writer, balance), reserved category `people debts`, rejected as a typed category.
+- [ ] New `PeopleScreen.kt`: list with totals (I owe, owed to me), person detail with entries, add person, add debt, add payment, settled mark, conflict, delete.
+- [ ] Receipt editor: switch, person choice (existing or new, direction), payment entry added and receipt saved. Needs `NotesActivity.part01` pasted alone.
+- [ ] Home screen button "People debts" next to Bank Debts; `Tiles.kt` icon and hidden tile. Needs `Tiles.kt` pasted.
+- [ ] Strings for all new labels in both `strings.xml` files, same keys.
+- [ ] Debt draft from round 2 (still open, needs `NotesActivity.part01`).
+- [ ] Release `0.6.0` after the round.
+
 ### Release
 
 - [x] Done: latest tag is `v0.3.0`, so the next tag is `v0.4.0`; `Cargo.toml` and `Cargo.lock` already say 0.4.0. Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).

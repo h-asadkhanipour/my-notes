@@ -36,7 +36,7 @@ class DebtsScreen(private val a: NotesActivity) {
 
     private fun dateText(d: BankDebt, k: Int): String {
         val shown = JalaliDate.convert(d.dueDate(k), d.calendar, view())
-        return Lang.localizeDigits(JalaliDate.format(shown), tag())
+        return Lang.localizeDigits(JalaliDate.display(shown), tag())
     }
 
     private fun header(title: String, onBack: () -> Unit): LinearLayout {
