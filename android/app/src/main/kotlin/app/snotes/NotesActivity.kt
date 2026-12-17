@@ -88,16 +88,17 @@ class NotesActivity : Activity() {
     private lateinit var bio: Biometric
     private lateinit var host: LinearLayout
 
-    private val handler = Handler(Looper.getMainLooper())
+    internal val handler = Handler(Looper.getMainLooper())
 
     internal val debts by lazy { DebtsScreen(this) }
+    internal val people by lazy { PeopleScreen(this) }
 
     private var busy = false
     internal var onBack: (() -> Unit)? = null
     private var autoPrompt: (() -> Unit)? = null
 
     // Saves the draft of the editor that is on screen (new notes only).
-    private var editorFlush: (() -> Unit)? = null
+    internal var editorFlush: (() -> Unit)? = null
 
     internal var notes: List<NoteRow> = emptyList()
     private var openCategory: String? = null
@@ -412,6 +413,7 @@ class NotesActivity : Activity() {
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
                         toast(getString(R.string.reserved_draft, Lang.isolate(DRAFT_CATEGORY)))
                     isDebtCategory(name) -> toast(getString(R.string.bd_reserved, Lang.isolate(DEBT_CATEGORY)))
+                    isPeopleCategory(name) -> toast(getString(R.string.pd_reserved, Lang.isolate(PEOPLE_CATEGORY)))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -857,6 +859,10 @@ class NotesActivity : Activity() {
             ui.lp(bottom = 12),
         )
         col.addView(
+            ui.outlineButton("👥  " + getString(R.string.pd_title)) { people.showList() },
+            ui.lp(bottom = 12),
+        )
+        col.addView(
             ui.outlineButton(getString(R.string.new_category_button)) { askNewCategory() },
             ui.lp(bottom = 12),
         )
@@ -895,7 +901,7 @@ class NotesActivity : Activity() {
 
         // The Drafts tile comes first, then the categories in alphabetical order.
         val entries = notes.groupBy { it.category }.entries
-            .filter { !isDebtCategory(it.key) }
+            .filter { !isDebtCategory(it.key) && !isPeopleCategory(it.key) }
             .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
         var i = 0
         while (i < entries.size) {
@@ -1106,7 +1112,9 @@ class NotesActivity : Activity() {
         }
         if (versions.size == 1 && !versions[0].deleted) {
             val v = versions[0]
-            if (isDebtCategory(v.category)) {
+            if (isPeopleCategory(v.category)) {
+                people.openById(id)
+            } else if (isDebtCategory(v.category)) {
                 debts.openById(id)
             } else if (v.category == DRAFT_CATEGORY) {
                 openDraft(id, v)
@@ -1130,6 +1138,10 @@ class NotesActivity : Activity() {
             else -> v.body.substring(nl + 1)
         }
         val title = if (v.title == UNTITLED) "" else v.title
+        if (isDebtCategory(category)) {
+            debts.openDraft(id, title, body)
+            return
+        }
         showEditor(null, category, title, body, id)
     }
 
@@ -1159,6 +1171,51 @@ class NotesActivity : Activity() {
         val amtBox = ui.column()
         amtBox.addView(ui.label(getString(R.string.field_amount), 13f, p.muted), ui.lp(bottom = 4))
         amtBox.addView(amt, ui.lp(bottom = 16))
+
+        // A new receipt can also be recorded in the account of a person.
+        var personOn = false
+        var personKind = 0
+        val personName = ui.field("", getString(R.string.pd_person_name))
+        val kindRow = ui.column()
+        fun paintKinds() {
+            kindRow.removeAllViews()
+            kindRow.addView(
+                ui.chip(getString(R.string.pd_kind_paid_to), personKind == 0, p.primary) {
+                    personKind = 0
+                    paintKinds()
+                },
+                ui.lp(width = WRAP, bottom = 8),
+            )
+            kindRow.addView(
+                ui.chip(getString(R.string.pd_kind_paid_for), personKind == 1, p.primary) {
+                    personKind = 1
+                    paintKinds()
+                },
+                ui.lp(width = WRAP),
+            )
+        }
+        paintKinds()
+        val personDetails = ui.column().apply { visibility = View.GONE }
+        personDetails.addView(personName, ui.lp(bottom = 12))
+        personDetails.addView(kindRow, ui.lp())
+        val personSwitch = android.widget.Switch(this).apply {
+            text = getString(R.string.pd_switch)
+            setTextColor(p.text)
+            setOnCheckedChangeListener { _, on ->
+                personOn = on
+                personDetails.visibility = if (on) View.VISIBLE else View.GONE
+            }
+        }
+        val personBox = ui.column()
+        personBox.addView(personSwitch, ui.lp(bottom = 12))
+        personBox.addView(personDetails, ui.lp(bottom = 8))
+        amtBox.addView(personBox, ui.lp())
+        fun syncPerson() {
+            personBox.visibility =
+                if (id == null && isReceiptCategory(cat.text.toString())) View.VISIBLE else View.GONE
+        }
+        syncPerson()
+        cat.onChanged { syncPerson() }
         fun syncAmount() {
             amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
         }
@@ -1282,13 +1339,38 @@ class NotesActivity : Activity() {
                 toast(getString(R.string.bd_reserved, Lang.isolate(DEBT_CATEGORY)))
                 return
             }
+            if (isPeopleCategory(c)) {
+                toast(getString(R.string.pd_reserved, Lang.isolate(PEOPLE_CATEGORY)))
+                return
+            }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
                 toast(getString(R.string.amount_invalid, num(125000)))
                 return
             }
+            val usePerson = id == null && personOn && isReceiptCategory(c)
+            val personAmount = if (usePerson) parseAmount(a) else null
+            val personNameText = personName.text.toString().trim()
+            val personWay = if (personKind == 0) Way.OWE else Way.OWED
+            val personIsDebt = personKind != 0
+            if (usePerson) {
+                if (personNameText.isEmpty()) {
+                    toast(getString(R.string.pd_err_name))
+                    return
+                }
+                if (personAmount == null || personAmount.signum() <= 0) {
+                    toast(getString(R.string.pd_err_person_amount))
+                    return
+                }
+            }
             saved = true
             inBackground(
-                work = { if (id == null) NativeVault.add(c, t, b) else NativeVault.edit(id, c, t, b) },
+                work = {
+                    if (id == null) NativeVault.add(c, t, b) else NativeVault.edit(id, c, t, b)
+                    if (usePerson && personAmount != null) {
+                        recordPersonEntry(personNameText, personWay, personIsDebt, personAmount, t)
+                    }
+                    Unit
+                },
                 onFail = { saved = false },
                 done = {
                     // The note is safe now, so its draft is no longer needed.
@@ -1319,7 +1401,7 @@ class NotesActivity : Activity() {
         col.addView(cat, ui.lp())
 
         val suggestions = (resources.getStringArray(R.array.suggested_categories).toList() + notes.map { it.category })
-            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY && !isDebtCategory(it) }
+            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY && !isDebtCategory(it) && !isPeopleCategory(it) }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val chipRow = ui.row()

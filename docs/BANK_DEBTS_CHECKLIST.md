@@ -97,7 +97,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 - [x] Date fields in the debt form: always in the order year (left), month (middle), day (right), also in Persian right to left, so that row is forced left to right. Default (change if you disagree): the order is the same for both calendars.
 - [x] Better date selection in the debt form: tap-to-pick selectors for year, month and day instead of typing numbers; month shows its name in the calendar of the language; the day list follows the month length (Jalali and Gregorian, leap years). Default (change if you disagree): three selectors in one row, today's date when the form is new.
-- [ ] Moved to the next release (0.6.0); needs `NotesActivity.part01` and `part02` pasted alone: Save a draft of a new debt like other notes: the form is kept as an encrypted draft in the `Drafts` category after 10 seconds of typing and when the screen is left, appears in the Drafts tile, and is removed when the debt is saved. Opening a debt draft returns to the debt form with the fields filled. Default (change if you disagree): same mechanism and delay as ordinary note drafts.
+- [x] Done in round 3 (0.6.0): Moved to the next release (0.6.0); needs `NotesActivity.part01` and `part02` pasted alone: Save a draft of a new debt like other notes: the form is kept as an encrypted draft in the `Drafts` category after 10 seconds of typing and when the screen is left, appears in the Drafts tile, and is removed when the debt is saved. Opening a debt draft returns to the debt form with the fields filled. Default (change if you disagree): same mechanism and delay as ordinary note drafts.
 - [x] Strings for the new labels in both `strings.xml` files, with the same keys in both (checked by `android-apk.yml`).
 - [x] Developer guide: `docs/DEVELOPER_GUIDE.md` and a short `AGENTS.md` at the repository root, saying that no local Rust or Android toolchain is needed because GitHub Actions builds and tests everything; linked from `README.md`.
 - [x] Done: release v0.5.0 published (CI, Android APK and Release runs green; apk and .sha256 attached), without the debt draft (your request; the draft goes to 0.6.0). Bump to `0.5.0` in `Cargo.toml`, run through CI, tag `v0.5.0` (D15 to D17 apply again).
@@ -114,18 +114,20 @@ Decisions taken in this round:
 - [x] D23: the Persian name of the `todo` suggestion is «لیست کارها». Default (change if you disagree).
 - [x] D24: each person account is a note in the reserved category `people debts` (encrypted, syncs, no Rust or format change): title = person name, body = direction, and a list of entries (debt added, payment received or made). Default (change if you disagree).
 - [x] D25: an account with balance zero or below is marked settled; a payment above the balance is allowed and shown as settled. Default (change if you disagree).
+- [x] D26: in the receipt editor the switch appears for new receipts only. Two choices: "I paid this person" is a payment on an account where I owe (balance goes down); "I paid for this person" is a debt entry on an account where they owe me (balance goes up). The account is found by name and direction, or created. Default (change if you disagree).
+- [x] D27: inside a person account, "Add debt" and "Add payment" cover every other case; a wrong entry is removed by a long press. The debt draft is saved like other drafts (10 seconds after typing and when the app leaves the screen) in `Drafts`, and removed when the debt is saved. Default (change if you disagree).
 
 Tasks:
 
 - [x] Date display helper `JalaliDate.display` and the Bank Debts date texts use it.
 - [x] Done (exports use `yyyy/mm/dd`, Jalali in Persian): Dates in exports and every other screen use `yyyy/mm/dd`. Needs `Export.kt` pasted.
 - [x] Done (`values-fa/strings.xml` line 150, icon in `Tiles.kt`): Persian name of the `todo` suggestion changed to «لیست کارها». Needs `values-fa/strings.xml` pasted alone.
-- [ ] New `PersonDebt.kt` (parser, writer, balance), reserved category `people debts`, rejected as a typed category.
-- [ ] New `PeopleScreen.kt`: list with totals (I owe, owed to me), person detail with entries, add person, add debt, add payment, settled mark, conflict, delete.
-- [ ] Receipt editor: switch, person choice (existing or new, direction), payment entry added and receipt saved. Needs `NotesActivity.part01` pasted alone.
-- [ ] Home screen button "People debts" next to Bank Debts; `Tiles.kt` icon and hidden tile. Needs `Tiles.kt` pasted.
-- [ ] Strings for all new labels in both `strings.xml` files, same keys.
-- [ ] Debt draft from round 2 (still open, needs `NotesActivity.part01`).
+- [x] Done: New `PersonDebt.kt` (parser, writer, balance), reserved category `people debts`, rejected as a typed category.
+- [x] Done: New `PeopleScreen.kt`: list with totals (I owe, owed to me), person detail with entries, add person, add debt, add payment, settled mark, conflict, delete.
+- [x] Done (D26): Receipt editor: switch, person choice (existing or new, direction), payment entry added and receipt saved. Needs `NotesActivity.part01` pasted alone.
+- [x] Done (no `Tiles.kt` change was needed, the account tile is hidden in `NotesActivity.kt`): Home screen button "People debts" next to Bank Debts; `Tiles.kt` icon and hidden tile. Needs `Tiles.kt` pasted.
+- [x] Done: Strings for all new labels in both `strings.xml` files, same keys.
+- [x] Done (D27): Debt draft from round 2 (still open, needs `NotesActivity.part01`).
 - [ ] Release `0.6.0` after the round.
 
 ### Release

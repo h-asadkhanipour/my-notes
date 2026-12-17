@@ -1,6 +1,8 @@
 package app.snotes
 
 import android.app.AlertDialog
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -20,6 +22,31 @@ private class DebtEntry(
 }
 
 private class Existing(val id: String, val name: String, val debt: BankDebt)
+
+/** A saved draft of a new debt, as read back from the Drafts category. */
+private class DebtDraft(
+    val id: String,
+    val name: String,
+    val monthly: String,
+    val calendar: CalKind,
+    val date: CalDate?,
+    val count: String,
+)
+
+private const val DD_CATEGORY = "Drafts"
+private const val DD_HEADER = "Draft category: "
+private const val DD_UNTITLED = "Untitled draft"
+private const val DD_DELAY_MS = 10_000L
+
+private fun EditText.watch(action: () -> Unit) {
+    addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) {
+            action()
+        }
+    })
+}
 
 /** The Bank Debts screens: list, month-by-month detail, and the add/edit form. */
 class DebtsScreen(private val a: NotesActivity) {
@@ -97,6 +124,18 @@ class DebtsScreen(private val a: NotesActivity) {
                 else -> renderList(entries)
             }
         }
+    }
+
+    /** Opens a saved draft of a new debt in the form. */
+    fun openDraft(id: String, title: String, body: String) {
+        val values = HashMap<String, String>()
+        for (line in body.lines()) {
+            val colon = line.indexOf(':')
+            if (colon > 0) values[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
+        }
+        val calendar = CalKind.fromKey(values["calendar"] ?: "") ?: view()
+        val date = values["first due"]?.let { JalaliDate.parse(it, calendar) }
+        showForm(null, DebtDraft(id, title, values["monthly"] ?: "", calendar, date, values["count"] ?: ""))
     }
 
     private fun renderList(entries: List<DebtEntry>) {
@@ -269,12 +308,12 @@ class DebtsScreen(private val a: NotesActivity) {
 
     // ------------------------------------------------------------------- form
 
-    private fun showForm(ex: Existing?) {
-        val cal = ex?.debt?.calendar ?: view()
+    private fun showForm(ex: Existing?, draft: DebtDraft? = null) {
+        val cal = ex?.debt?.calendar ?: draft?.calendar ?: view()
         a.onBack = { if (ex != null) showDetail(ex.id, ex.name, ex.debt) else showList() }
-        val first = ex?.debt?.firstDue ?: JalaliDate.today(cal)
+        val first = draft?.date ?: ex?.debt?.firstDue ?: JalaliDate.today(cal)
 
-        val name = ui.field(ex?.name ?: "", a.getString(R.string.bd_name))
+        val name = ui.field(ex?.name ?: draft?.name ?: "", a.getString(R.string.bd_name))
         val monthly = ui.field(
             ex?.debt?.monthly?.let { Lang.localizeDigits(it.stripTrailingZeros().toPlainString(), tag()) } ?: "",
             a.getString(R.string.bd_monthly_label),
@@ -287,6 +326,7 @@ class DebtsScreen(private val a: NotesActivity) {
         val monthNames = a.resources.getStringArray(
             if (cal == CalKind.JALALI) R.array.bd_months_jalali else R.array.bd_months_gregorian,
         ).toList()
+        var dateChanged: () -> Unit = {}
         lateinit var yearBtn: TextView
         lateinit var monthBtn: TextView
         lateinit var dayBtn: TextView
@@ -296,6 +336,7 @@ class DebtsScreen(private val a: NotesActivity) {
             yearBtn.text = Lang.localizeDigits(selYear.toString(), tag())
             monthBtn.text = monthNames[selMonth - 1]
             dayBtn.text = Lang.localizeDigits(selDay.toString(), tag())
+            dateChanged()
         }
 
         fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) {
@@ -331,6 +372,82 @@ class DebtsScreen(private val a: NotesActivity) {
 
         fun intOf(f: EditText): Int? = JalaliDate.asciiDigits(f.text.toString().trim()).toIntOrNull()
 
+        draft?.let {
+            monthly.setText(it.monthly)
+            count.setText(it.count.ifEmpty { "12" })
+        }
+
+        // ---- draft of a new debt, kept as an encrypted draft like other notes
+        var draftId: String? = draft?.id
+        var draftSaved = false
+        fun sig(): String = listOf(
+            name.text.toString(),
+            monthly.text.toString().trim(),
+            "$selYear-$selMonth-$selDay",
+            count.text.toString().trim(),
+        ).joinToString("\u0000")
+        val startSig = sig()
+        var lastDraft = startSig
+
+        fun flush() {
+            if (ex != null || draftSaved) return
+            val now = sig()
+            if (now == lastDraft) return
+            val n = name.text.toString().trim()
+            val m = monthly.text.toString().trim()
+            try {
+                val current = draftId
+                if (n.isEmpty() && m.isEmpty()) {
+                    if (current != null) NativeVault.delete(current)
+                    draftId = null
+                } else {
+                    val text = DD_HEADER + DEBT_CATEGORY + "\n" +
+                        "Monthly: " + m + "\n" +
+                        "Calendar: " + cal.key + "\n" +
+                        "First due: " + JalaliDate.format(CalDate(selYear, selMonth, selDay)) + "\n" +
+                        "Count: " + count.text.toString().trim()
+                    val title = n.ifEmpty { DD_UNTITLED }
+                    if (current == null) {
+                        draftId = NativeVault.add(DD_CATEGORY, title, text)
+                    } else {
+                        NativeVault.edit(current, DD_CATEGORY, title, text)
+                    }
+                }
+                lastDraft = now
+            } catch (e: Exception) {
+                // The vault is locked: the draft is not updated.
+            }
+        }
+
+        val tick = Runnable { flush() }
+        fun schedule() {
+            if (ex != null) return
+            a.handler.removeCallbacks(tick)
+            a.handler.postDelayed(tick, DD_DELAY_MS)
+        }
+        dateChanged = { schedule() }
+
+        fun leave() {
+            if (sig() == startSig) {
+                showList()
+                return
+            }
+            AlertDialog.Builder(a)
+                .setMessage(a.getString(R.string.keep_draft_message))
+                .setPositiveButton(a.getString(R.string.keep_draft)) { _, _ ->
+                    flush()
+                    showList()
+                }
+                .setNegativeButton(a.getString(R.string.discard)) { _, _ ->
+                    draftSaved = true
+                    draftId?.let { d -> runCatching { NativeVault.delete(d) } }
+                    showList()
+                }
+                .setNeutralButton(a.getString(R.string.keep_editing), null)
+                .show()
+        }
+        if (ex == null) a.onBack = { leave() }
+
         fun save() {
             val n = name.text.toString().trim()
             val m = parseAmount(monthly.text.toString())
@@ -354,10 +471,12 @@ class DebtsScreen(private val a: NotesActivity) {
             }
             val paid = (ex?.debt?.paid ?: emptySet()).filter { it <= c }.toSet()
             val debt = BankDebt(n, m, cal, date, c, paid)
+            draftSaved = true
             a.inBackground(
                 work = {
                     if (ex == null) {
                         NativeVault.add(DEBT_CATEGORY, n, debt.toBody())
+                        draftId?.let { d -> runCatching { NativeVault.delete(d) } }
                     } else {
                         NativeVault.edit(ex.id, DEBT_CATEGORY, n, debt.toBody())
                     }
@@ -406,6 +525,29 @@ class DebtsScreen(private val a: NotesActivity) {
 
         col.addView(ui.label(a.getString(R.string.bd_count), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(count, ui.lp())
+        if (draft != null) {
+            col.addView(
+                ui.dangerButton(a.getString(R.string.delete_draft)) {
+                    AlertDialog.Builder(a)
+                        .setMessage(a.getString(R.string.delete_draft_confirm))
+                        .setPositiveButton(a.getString(R.string.delete)) { _, _ ->
+                            draftSaved = true
+                            draftId?.let { d -> runCatching { NativeVault.delete(d) } }
+                            showList()
+                        }
+                        .setNegativeButton(a.getString(R.string.cancel), null)
+                        .show()
+                },
+                ui.lp(top = 24),
+            )
+        }
         a.show(a.scrolled(col))
+        if (ex == null) {
+            // Set after show(), which clears it: leaving the screen saves the draft first.
+            a.editorFlush = { flush() }
+            name.watch { schedule() }
+            monthly.watch { schedule() }
+            count.watch { schedule() }
+        }
     }
 }

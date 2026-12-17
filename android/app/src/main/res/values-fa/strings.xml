@@ -227,4 +227,36 @@
         <item>نوامبر</item>
         <item>دسامبر</item>
     </string-array>
+    <string name="pd_title">حساب اشخاص</string>
+    <string name="pd_i_owe">من بدهکارم</string>
+    <string name="pd_owed_to_me">طلب من</string>
+    <string name="pd_open_count">حساب&#8204;های باز</string>
+    <string name="pd_empty_title">هنوز شخصی ثبت نشده</string>
+    <string name="pd_empty_hint">برای افزودن شخص، + را بزنید.</string>
+    <string name="pd_way_owe">شما بدهکارید</string>
+    <string name="pd_way_owed">به شما بدهکار است</string>
+    <string name="pd_way_owe_choice">من به این شخص بدهکارم</string>
+    <string name="pd_way_owed_choice">این شخص به من بدهکار است</string>
+    <string name="pd_balance">مانده: %1$s</string>
+    <string name="pd_settled">تسویه شد</string>
+    <string name="pd_form_new">حساب جدید</string>
+    <string name="pd_person_name">نام شخص</string>
+    <string name="pd_first_amount">مبلغ اولیه (اختیاری)</string>
+    <string name="pd_note">توضیح (اختیاری)</string>
+    <string name="pd_err_name">برای شخص یک نام بنویسید</string>
+    <string name="pd_err_amount">مبلغ باید عددی بیشتر از صفر باشد</string>
+    <string name="pd_err_person_amount">برای ثبت در حساب شخص، مبلغی بیشتر از صفر وارد کنید</string>
+    <string name="pd_add_debt">افزودن بدهی</string>
+    <string name="pd_add_payment">افزودن پرداخت</string>
+    <string name="pd_entry_debt">بدهی</string>
+    <string name="pd_entry_pay">پرداخت</string>
+    <string name="pd_entry_row">%1$s · %2$s · %3$s</string>
+    <string name="pd_entries">موارد (برای حذف، نگه دارید)</string>
+    <string name="pd_delete_entry">این مورد حذف شود؟</string>
+    <string name="pd_delete">حذف حساب</string>
+    <string name="pd_delete_confirm">این حساب و همه موارد آن حذف شود؟ دستگاه&#8204;های دیگر شما هم پس از همگام&#8204;سازی آن را حذف می&#8204;کنند.</string>
+    <string name="pd_switch">ثبت در حساب یک شخص</string>
+    <string name="pd_kind_paid_to">به این شخص پرداخت کردم (از بدهی من کم می&#8204;شود)</string>
+    <string name="pd_kind_paid_for">برای این شخص پرداخت کردم (به من بدهکار می&#8204;شود)</string>
+    <string name="pd_reserved">«%1$s» برای حساب اشخاص رزرو شده است. دسته دیگری انتخاب کنید.</string>
 </resources>

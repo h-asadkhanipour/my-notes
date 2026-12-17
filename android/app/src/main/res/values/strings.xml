@@ -227,4 +227,36 @@
         <item>November</item>
         <item>December</item>
     </string-array>
+    <string name="pd_title">People debts</string>
+    <string name="pd_i_owe">I owe</string>
+    <string name="pd_owed_to_me">Owed to me</string>
+    <string name="pd_open_count">Open accounts</string>
+    <string name="pd_empty_title">No people yet</string>
+    <string name="pd_empty_hint">Tap + to add a person.</string>
+    <string name="pd_way_owe">You owe</string>
+    <string name="pd_way_owed">Owes you</string>
+    <string name="pd_way_owe_choice">I owe this person</string>
+    <string name="pd_way_owed_choice">This person owes me</string>
+    <string name="pd_balance">Balance: %1$s</string>
+    <string name="pd_settled">SETTLED</string>
+    <string name="pd_form_new">New account</string>
+    <string name="pd_person_name">Name of the person</string>
+    <string name="pd_first_amount">First amount (optional)</string>
+    <string name="pd_note">Note (optional)</string>
+    <string name="pd_err_name">Give the person a name</string>
+    <string name="pd_err_amount">The amount must be a number above zero</string>
+    <string name="pd_err_person_amount">To record it in a person account, enter an amount above zero</string>
+    <string name="pd_add_debt">Add debt</string>
+    <string name="pd_add_payment">Add payment</string>
+    <string name="pd_entry_debt">Debt</string>
+    <string name="pd_entry_pay">Payment</string>
+    <string name="pd_entry_row">%1$s · %2$s · %3$s</string>
+    <string name="pd_entries">Entries (long-press to delete)</string>
+    <string name="pd_delete_entry">Delete this entry?</string>
+    <string name="pd_delete">Delete account</string>
+    <string name="pd_delete_confirm">Delete this account and all its entries? Your other devices delete it too after they sync.</string>
+    <string name="pd_switch">Record in the account of a person</string>
+    <string name="pd_kind_paid_to">I paid this person (lowers what I owe)</string>
+    <string name="pd_kind_paid_for">I paid for this person (they owe me)</string>
+    <string name="pd_reserved">\"%1$s\" is reserved for People debts. Choose another category.</string>
 </resources>

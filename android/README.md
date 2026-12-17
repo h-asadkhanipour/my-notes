@@ -163,3 +163,7 @@ What this means:
 ## Bank Debts
 
 The Bank Debts button on the home screen lists your bank debts with the monthly payment, due dates, the amount due this month, the total left and the number of remaining debts. Open a debt to mark months paid. Persian uses the Jalali calendar. Debts are encrypted notes in the reserved category bank debts. Files: JalaliDate.kt, BankDebt.kt, DebtsScreen.kt.
+
+## People debts
+
+The People debts button on the home screen keeps an account for each person: money you owe them and money they owe you. A receipt can be recorded in a person account with the switch in the receipt editor. Accounts are encrypted notes in the reserved category people debts. A new bank debt is also kept as a draft while you fill the form. Files: PersonDebt.kt, PeopleScreen.kt.
