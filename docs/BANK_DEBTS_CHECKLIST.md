@@ -70,7 +70,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same.
 - [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
 - [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
-- [ ] `Biometric.kt`: move every user-visible literal to resources.
+- [x] `Biometric.kt`: move every user-visible literal to resources.
 - [ ] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`.
 - [ ] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
 - [ ] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
@@ -104,11 +104,11 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 ## Risks and open questions
 
-- [ ] `Export.kt`, `Biometric.kt` and most of `NotesActivity.kt` have not been read in full. The round that edits them must have them pasted first.
+- [ ] `Export.kt` and most of `NotesActivity.kt` have not been read in full. The round that edits them must have them pasted first.
 - [ ] `NotesActivity.kt` is about 51,000 characters and long pastes get cut, so paste it in pieces of about 20,000.
 - [ ] Function names for the home and unlock screens must be confirmed from the pasted code.
 - [ ] `recreate()` could drop a receipt that was shared and not yet saved.
 - [ ] There are no Kotlin tests, so calendar results are checked by hand.
-- [ ] The `Biometric.kt` paste was cut off partway; it is needed in full before its strings are moved.
-- [ ] `java.time` needs Android API 26 or core library desugaring; confirm `minSdk` in the app's Gradle file.
+- [x] The `Biometric.kt` paste was cut off partway; it has since been pasted in full.
+- [x] `java.time` needs Android API 26 or core library desugaring: `minSdk` is 30, so nothing is needed.
 - [ ] Each mark-paid adds a record to the vault file, and there is no compaction yet.

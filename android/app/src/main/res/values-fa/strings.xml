@@ -8,4 +8,15 @@
         <item quantity="one">%1$s یادداشت</item>
         <item quantity="other">%1$s یادداشت</item>
     </plurals>
+    <string name="bio_create_key_failed">ساخت کلید اثر انگشت ممکن نشد</string>
+    <string name="bio_enable_title">فعال کردن ورود با اثر انگشت</string>
+    <string name="bio_store_failed">ذخیرهٔ گذرواژه ممکن نشد</string>
+    <string name="bio_not_set_up">ورود با اثر انگشت برای این گاوصندوق تنظیم نشده است.</string>
+    <string name="bio_fingerprints_changed">اثر انگشت‌های گوشی تغییر کرده، بنابراین ورود با اثر انگشت غیرفعال شد. از گذرواژه استفاده کنید.</string>
+    <string name="bio_stopped">ورود با اثر انگشت از کار افتاد و غیرفعال شد. از گذرواژه استفاده کنید.</string>
+    <string name="bio_unlock_title">باز کردن یادداشت‌های امن</string>
+    <string name="bio_unlock_failed">باز کردن با اثر انگشت ممکن نشد.</string>
+    <string name="bio_check_failed">بررسی اثر انگشت ناموفق بود.</string>
+    <string name="bio_touch_sensor">حسگر اثر انگشت را لمس کنید</string>
+    <string name="bio_use_passphrase">استفاده از گذرواژه</string>
 </resources>

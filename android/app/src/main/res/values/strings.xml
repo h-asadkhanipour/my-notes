@@ -8,4 +8,15 @@
         <item quantity="one">%1$s note</item>
         <item quantity="other">%1$s notes</item>
     </plurals>
+    <string name="bio_create_key_failed">Could not create the fingerprint key</string>
+    <string name="bio_enable_title">Turn on fingerprint unlock</string>
+    <string name="bio_store_failed">Could not store the passphrase</string>
+    <string name="bio_not_set_up">Fingerprint unlock is not set up for this vault.</string>
+    <string name="bio_fingerprints_changed">The phone\'s fingerprints changed, so fingerprint unlock was turned off. Use your passphrase.</string>
+    <string name="bio_stopped">Fingerprint unlock stopped working and was turned off. Use your passphrase.</string>
+    <string name="bio_unlock_title">Unlock Secure Notes</string>
+    <string name="bio_unlock_failed">Could not unlock with the fingerprint.</string>
+    <string name="bio_check_failed">The fingerprint check failed.</string>
+    <string name="bio_touch_sensor">Touch the fingerprint sensor</string>
+    <string name="bio_use_passphrase">Use passphrase</string>
 </resources>
