@@ -35,6 +35,9 @@ Out of scope:
 - [x] D12: language before any choice - default (change if you disagree): English
 - [x] D13: Persian numbers - default (change if you disagree): Persian digits on screen, ASCII digits in storage
 - [x] D14: conflicted debt - default (change if you disagree): listed with a conflict mark, left out of totals and count
+- [x] D15: when to release - chosen: finish the whole checklist first, then release the apk with the Bank Debts section
+- [x] D16: how to release - chosen: push a version tag and let the `android-apk.yml` workflow build the apk and attach it to a GitHub release, like before
+- [x] D17: version number - chosen: minor bump (new feature) from the current version
 
 ## Open decisions
 
@@ -65,7 +68,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
 - [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work. Needs `tmp_paste/NotesActivity.part00` pasted (for `onStop` and `pendingShare`).
 - [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
-- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`; literals in `part00` remain.
+- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`. `part00` is done up to the first lines of `submit` inside `showUnlock` (helpers, share dialog, export dialog, new category, fingerprint, settings, passphrase dialog, field hints, button label, first two toasts). The rest of `showUnlock` and the other literals after it in `part01` remain; the last paste was cut off inside `submit`, so `part01` must be pasted alone.
 - [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
 - [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same. Done for everything in `part02` (from `amtBox` in the editor to the end of the file: editor labels, hints, dialogs, toasts, delete, conflict). Still to check: the editor start before `amtBox` (field creation, in the tail of `part01`) and the totals screen. `conflict_version` uses the plain counter; switch it to the `Lang.kt` number formatter once its name is confirmed.
 - [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
@@ -89,6 +92,11 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 ### Docs
 
 - [ ] `android/README.md`: describe Bank Debts, the language choice and the reserved category; list the new Kotlin files.
+
+### Release
+
+- [ ] After every task above is done and the verification passes: read `.github/workflows/android-apk.yml` (confirm it has a tag trigger and attaches the apk to a release) and the version file (probably `android/app/build.gradle.kts`: `versionName` and `versionCode`); bump the minor version (D17) and `versionCode` in a patch.
+- [ ] Commit, push, then create and push the tag (D16); check with `gh run list --workflow android-apk.yml --limit 2` and `gh release view` that the apk is attached.
 
 ## Verification
 

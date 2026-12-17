@@ -228,7 +228,7 @@ class NotesActivity : Activity() {
                     onSuccess = done,
                     onFailure = {
                         onFail()
-                        toast(it.message ?: "Something went wrong")
+                        toast(it.message ?: getString(R.string.p0_error_generic))
                     },
                 )
             }
@@ -285,19 +285,16 @@ class NotesActivity : Activity() {
         if (share.text.isBlank()) {
             showBrowse()
             AlertDialog.Builder(this)
-                .setTitle("Pictures and files cannot be saved yet")
-                .setMessage(
-                    "Secure Notes keeps text only. This receipt was shared as a picture or a file, " +
-                        "so it was not stored. You can write down its details as a note instead.",
-                )
-                .setPositiveButton("Write a note") { _, _ ->
+                .setTitle(getString(R.string.p0_shared_files_title))
+                .setMessage(getString(R.string.p0_shared_files_message))
+                .setPositiveButton(getString(R.string.p0_shared_write_note)) { _, _ ->
                     showEditor(null, category, share.subject.take(120), "")
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.editor_cancel), null)
                 .show()
             return
         }
-        if (share.hasFile) toast("Only the text was kept. The attached picture cannot be saved yet.")
+        if (share.hasFile) toast(getString(R.string.p0_shared_text_only))
         showEditor(null, category, share.subject.take(120), share.text, null, true)
     }
 
@@ -322,21 +319,18 @@ class NotesActivity : Activity() {
     /** One dialog: the warning, then the format. The export itself runs in the background. */
     private fun askExport(baseName: String, loader: () -> List<Line>) {
         AlertDialog.Builder(this)
-            .setTitle("Export")
-            .setMessage(
-                "The exported file is NOT encrypted. Anyone who can open your Downloads folder " +
-                    "can read it. It is saved in Downloads/SecureNotes. Choose a format.",
-            )
-            .setPositiveButton("PDF") { _, _ -> runExport(baseName, true, loader) }
-            .setNegativeButton("Text") { _, _ -> runExport(baseName, false, loader) }
-            .setNeutralButton("Cancel", null)
+            .setTitle(getString(R.string.p0_export_title))
+            .setMessage(getString(R.string.p0_export_warning))
+            .setPositiveButton(getString(R.string.p0_export_pdf)) { _, _ -> runExport(baseName, true, loader) }
+            .setNegativeButton(getString(R.string.p0_export_text)) { _, _ -> runExport(baseName, false, loader) }
+            .setNeutralButton(getString(R.string.editor_cancel), null)
             .show()
     }
 
     private fun runExport(baseName: String, pdf: Boolean, loader: () -> List<Line>) {
         inBackground(
             work = { exportToDownloads(this, baseName, pdf, loader()) },
-            done = { folder -> toast("Saved to $folder") },
+            done = { folder -> toast(getString(R.string.p0_export_saved_to, folder)) },
         )
     }
 
@@ -349,7 +343,11 @@ class NotesActivity : Activity() {
             versions.forEachIndexed { index, v ->
                 if (v.deleted) return@forEachIndexed
                 val split = if (money) splitAmount(v.body) else AmountSplit("", v.body)
-                val label = if (versions.size > 1) "CONFLICT: version ${index + 1} of ${versions.size}" else null
+                val label = if (versions.size > 1) {
+                    getString(R.string.p0_export_conflict_label, index + 1, versions.size)
+                } else {
+                    null
+                }
                 items.add(ExportItem(v.category, v.title, split.amount, split.text, label))
             }
         }
@@ -359,21 +357,21 @@ class NotesActivity : Activity() {
     // ------------------------------------------------------------ new category
 
     private fun askNewCategory() {
-        val field = ui.field("", "Category name")
+        val field = ui.field("", getString(R.string.p0_newcat_hint))
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle("New category")
-            .setMessage("The category appears on the home screen when you save its first note.")
+            .setTitle(getString(R.string.p0_newcat_title))
+            .setMessage(getString(R.string.p0_newcat_message))
             .setView(holder)
-            .setPositiveButton("Continue") { _, _ ->
+            .setPositiveButton(getString(R.string.p0_continue)) { _, _ ->
                 val name = field.text.toString().trim()
                 when {
-                    name.isEmpty() -> toast("Give the category a name")
+                    name.isEmpty() -> toast(getString(R.string.p0_newcat_name_required))
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
-                        toast("\"$DRAFT_CATEGORY\" is reserved for unsaved drafts")
+                        toast(getString(R.string.p0_newcat_reserved, DRAFT_CATEGORY))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -386,7 +384,7 @@ class NotesActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.editor_cancel), null)
             .show()
     }
 
@@ -396,15 +394,11 @@ class NotesActivity : Activity() {
         val prefs = prefs()
         if (!bio.available() || bio.enabledFor(dir) || prefs.getBoolean("bio_declined", false)) return
         AlertDialog.Builder(this)
-            .setTitle("Unlock with fingerprint?")
-            .setMessage(
-                "Your passphrase is stored on this phone, encrypted with a key that only your " +
-                    "fingerprint can open. The passphrase keeps working. Adding a new fingerprint " +
-                    "to the phone turns this off.",
-            )
-            .setPositiveButton("Turn on") { _, _ -> enableFingerprint(dir, pw) }
-            .setNegativeButton("Not now", null)
-            .setNeutralButton("Don't ask again") { _, _ ->
+            .setTitle(getString(R.string.p0_fp_offer_title))
+            .setMessage(getString(R.string.p0_fp_offer_message))
+            .setPositiveButton(getString(R.string.p0_fp_turn_on)) { _, _ -> enableFingerprint(dir, pw) }
+            .setNegativeButton(getString(R.string.p0_fp_not_now), null)
+            .setNeutralButton(getString(R.string.p0_fp_dont_ask)) { _, _ ->
                 prefs.edit().putBoolean("bio_declined", true).apply()
             }
             .show()
@@ -414,7 +408,7 @@ class NotesActivity : Activity() {
         bio.enable(
             pw,
             dir,
-            onSuccess = { toast("Fingerprint unlock is on") },
+            onSuccess = { toast(getString(R.string.p0_fp_enabled)) },
             onFail = { message -> if (message != null) toast(message) },
         )
     }
@@ -425,34 +419,34 @@ class NotesActivity : Activity() {
         val actions = ArrayList<() -> Unit>()
         if (bio.available()) {
             val enabled = bio.enabledFor(dir)
-            items.add(if (enabled) "Turn off fingerprint unlock" else "Turn on fingerprint unlock")
+            items.add(getString(if (enabled) R.string.p0_settings_fp_off else R.string.p0_settings_fp_on))
             actions.add {
                 if (enabled) {
                     bio.disable()
-                    toast("Fingerprint unlock is off")
+                    toast(getString(R.string.p0_fp_disabled))
                 } else {
                     askPassphraseThenEnable(dir)
                 }
             }
         }
-        items.add("About")
+        items.add(getString(R.string.p0_settings_about))
         actions.add { showAbout { showBrowse() } }
         AlertDialog.Builder(this)
-            .setTitle("Settings")
+            .setTitle(getString(R.string.p0_settings_title))
             .setItems(items.toTypedArray()) { _, which -> actions[which]() }
             .show()
     }
 
     private fun askPassphraseThenEnable(dir: String) {
-        val field = ui.field("", "Passphrase", password = true)
+        val field = ui.field("", getString(R.string.p0_passphrase), password = true)
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle("Confirm your passphrase")
+            .setTitle(getString(R.string.p0_passphrase_confirm_title))
             .setView(holder)
-            .setPositiveButton("Continue") { _, _ ->
+            .setPositiveButton(getString(R.string.p0_continue)) { _, _ ->
                 val pw = field.text.toString()
                 val device = prefs().getString("device", null) ?: "phone"
                 // Opening the vault again proves the passphrase is right before it is stored.
@@ -464,7 +458,7 @@ class NotesActivity : Activity() {
                     },
                 )
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.editor_cancel), null)
             .show()
     }
 
@@ -484,22 +478,22 @@ class NotesActivity : Activity() {
         val create = createMode ?: !vaultExists(dir0)
         val bioReady = !create && bio.available() && bio.enabledFor(dir0)
 
-        val folder = ui.field(dir0, "Vault folder", fill = p.bg)
-        val device = ui.field(dev0, "Device name", fill = p.bg)
-        val pass = ui.field("", "Passphrase", password = true, fill = p.bg)
-        val pass2 = ui.field("", "Repeat passphrase", password = true, fill = p.bg)
-        val buttonLabel = if (create) "Create vault" else "Unlock"
+        val folder = ui.field(dir0, getString(R.string.p0_vault_folder), fill = p.bg)
+        val device = ui.field(dev0, getString(R.string.p0_device_name), fill = p.bg)
+        val pass = ui.field("", getString(R.string.p0_passphrase), password = true, fill = p.bg)
+        val pass2 = ui.field("", getString(R.string.p0_passphrase_repeat), password = true, fill = p.bg)
+        val buttonLabel = getString(if (create) R.string.p0_create_vault else R.string.p0_unlock)
         var passButton: TextView? = null
 
         fun submit(pw: String, viaFingerprint: Boolean) {
             val dir = folder.text.toString().trim()
             val dev = device.text.toString().trim()
             if (dir.isEmpty() || dev.isEmpty() || pw.isEmpty()) {
-                toast("Folder, device name and passphrase are all required")
+                toast(getString(R.string.p0_unlock_required))
                 return
             }
             if (needsAllFilesAccess(dir)) {
-                toast("Allow \"All files access\" for this app, then come back and try again")
+                toast(getString(R.string.p0_unlock_all_files))
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
