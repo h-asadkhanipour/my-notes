@@ -159,3 +159,7 @@ What this means:
 - No attachments or photos.
 - The passphrase passes through a Java string, which cannot be wiped from memory. The Rust copy is wiped. This is a known weakness of a Kotlin front end.
 - Only arm64 and 32-bit ARM phones are built. Android 11 or newer is required (minSdk 30).
+
+## Bank Debts
+
+The Bank Debts button on the home screen lists your bank debts with the monthly payment, due dates, the amount due this month, the total left and the number of remaining debts. Open a debt to mark months paid. Persian uses the Jalali calendar. Debts are encrypted notes in the reserved category bank debts. Files: JalaliDate.kt, BankDebt.kt, DebtsScreen.kt.

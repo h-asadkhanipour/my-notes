@@ -95,7 +95,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 ### Release
 
-- [ ] Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).
+- [x] Done: latest tag is `v0.3.0`, so the next tag is `v0.4.0`; `Cargo.toml` and `Cargo.lock` already say 0.4.0. Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).
 - [ ] Commit, push, then create and push the tag (D16); check with `gh run list --workflow android-apk.yml --limit 2` and `gh release view` that the apk is attached.
 
 ## Verification
@@ -112,6 +112,8 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 ## Risks and open questions
 
+- [x] origin/main (Persian support, release v0.3.0) was merged and kept for all language work. Bank Debts was re-added on top of it (new `bd_*` strings, `DebtsScreen.kt` rewritten for the remote `Lang` API). Release is v0.4.0 (Cargo.toml must say 0.4.0 before tagging).
+
 - [ ] `Export.kt` and most of `NotesActivity.kt` have not been read in full. The round that edits them must have them pasted first.
 - [ ] `NotesActivity.kt` is about 51,000 characters and long pastes get cut, so paste it in pieces of about 20,000.
 - [x] Function names confirmed: `showUnlock`, `showHome`, `fillHome`, `showCategory`, `fillCategory`, `showAbout`.
@@ -120,3 +122,4 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] The `Biometric.kt` paste was cut off partway; it has since been pasted in full.
 - [x] `java.time` needs Android API 26 or core library desugaring: `minSdk` is 30, so nothing is needed.
 - [ ] Each mark-paid adds a record to the vault file, and there is no compaction yet.
+- [x] Local `cargo test` cannot run in Termux (its Rust install has no usable std). Tests and builds are done by GitHub Actions (`ci.yml`, `android-apk.yml`, `release.yml`), so Verification is checked from the CI results, not locally.

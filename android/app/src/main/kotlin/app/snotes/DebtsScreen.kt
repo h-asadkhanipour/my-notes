@@ -28,20 +28,21 @@ class DebtsScreen(private val a: NotesActivity) {
     private val p get() = a.p
 
     private fun dp(v: Int): Int = ui.dp(v)
-    private fun view(): CalKind = Lang.calendar(a)
-    private fun num(v: Int): String = Lang.number(a, v)
-    private fun money(v: BigDecimal): String = Lang.digits(a, formatAmount(v))
+    private fun tag(): String = Lang.current(a)
+    private fun view(): CalKind = if (tag() == Lang.FA) CalKind.JALALI else CalKind.GREGORIAN
+    private fun back(): String = if (Lang.isRtl(tag())) "›" else "‹"
+    private fun num(v: Int): String = Lang.localizeDigits(v.toString(), tag())
+    private fun money(v: BigDecimal): String = formatAmount(v, tag())
 
     private fun dateText(d: BankDebt, k: Int): String {
         val shown = JalaliDate.convert(d.dueDate(k), d.calendar, view())
-        return Lang.digits(a, JalaliDate.format(shown))
+        return Lang.localizeDigits(JalaliDate.format(shown), tag())
     }
 
-    private fun header(title: String, back: () -> Unit, trailing: View? = null): LinearLayout {
+    private fun header(title: String, onBack: () -> Unit): LinearLayout {
         val row = ui.row()
-        row.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+        row.addView(ui.pill(back(), filled = false) { onBack() }, ui.lp(width = WRAP, end = 12))
         row.addView(ui.label(title, 28f, bold = true), ui.lp(width = 0, weight = 1f))
-        if (trailing != null) row.addView(trailing, ui.lp(width = WRAP))
         return row
     }
 
@@ -63,7 +64,7 @@ class DebtsScreen(private val a: NotesActivity) {
     private fun confirmDelete(id: String, messageRes: Int) {
         AlertDialog.Builder(a)
             .setMessage(a.getString(messageRes))
-            .setPositiveButton(a.getString(R.string.editor_delete)) { _, _ ->
+            .setPositiveButton(a.getString(R.string.delete)) { _, _ ->
                 a.inBackground(
                     work = {
                         NativeVault.delete(id)
@@ -75,7 +76,7 @@ class DebtsScreen(private val a: NotesActivity) {
                     },
                 )
             }
-            .setNegativeButton(a.getString(R.string.editor_cancel), null)
+            .setNegativeButton(a.getString(R.string.cancel), null)
             .show()
     }
 
@@ -109,21 +110,21 @@ class DebtsScreen(private val a: NotesActivity) {
             ),
         )
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
-        col.addView(header(a.getString(R.string.p5_debts_title), { a.goHome() }), ui.lp(bottom = 16))
+        col.addView(header(a.getString(R.string.bd_title)) { a.goHome() }, ui.lp(bottom = 16))
 
-        val totals = debtTotals(entries.mapNotNull { it.debt }, view(), today)
+        val totals = debtTotals(entries.filter { !it.conflict }.mapNotNull { it.debt }, view(), today)
         val card = ui.card()
-        card.addView(ui.label(a.getString(R.string.p5_due_month), 13f, p.muted))
+        card.addView(ui.label(a.getString(R.string.bd_due_month), 13f, p.muted))
         card.addView(ui.label(money(totals.dueThisMonth), 28f, p.primary, bold = true), ui.lp(top = 2, bottom = 10))
-        card.addView(ui.label(a.getString(R.string.p5_total_left), 13f, p.muted))
+        card.addView(ui.label(a.getString(R.string.bd_total_left), 13f, p.muted))
         card.addView(ui.label(money(totals.left), 20f, bold = true), ui.lp(top = 2, bottom = 10))
-        card.addView(ui.label(a.getString(R.string.p5_remaining), 13f, p.muted))
+        card.addView(ui.label(a.getString(R.string.bd_remaining), 13f, p.muted))
         card.addView(ui.label(num(totals.remainingCount), 20f, bold = true), ui.lp(top = 2))
         col.addView(card, ui.lp(bottom = 12))
 
         if (sorted.isEmpty()) {
             col.addView(
-                ui.emptyState(a.getString(R.string.p5_empty_title), a.getString(R.string.p5_empty_body)),
+                ui.emptyState(a.getString(R.string.bd_empty_title), a.getString(R.string.bd_empty_hint)),
                 ui.lp(top = 12),
             )
         }
@@ -138,38 +139,38 @@ class DebtsScreen(private val a: NotesActivity) {
         val debt = e.debt
         when {
             e.conflict -> top.addView(
-                ui.badge(a.getString(R.string.conflict_badge), p.danger, p.danger),
+                ui.badge(a.getString(R.string.conflict), p.danger, p.danger),
                 ui.lp(width = WRAP, start = 8),
             )
             debt == null -> top.addView(
-                ui.badge(a.getString(R.string.p5_unreadable), p.danger, p.danger),
+                ui.badge(a.getString(R.string.bd_unreadable), p.danger, p.danger),
                 ui.lp(width = WRAP, start = 8),
             )
             debt.isFinished() -> top.addView(
-                ui.badge(a.getString(R.string.p5_finished), p.primary),
+                ui.badge(a.getString(R.string.bd_finished), p.primary),
                 ui.lp(width = WRAP, start = 8),
             )
             debt.isOverdue(debt.nextUnpaid() ?: 1, today) -> top.addView(
-                ui.badge(a.getString(R.string.p5_overdue), p.danger, p.danger),
+                ui.badge(a.getString(R.string.bd_overdue), p.danger, p.danger),
                 ui.lp(width = WRAP, start = 8),
             )
         }
         card.addView(top, ui.lp())
         if (debt != null) {
             card.addView(
-                ui.label(a.getString(R.string.p5_monthly, money(debt.monthly)), 15f),
+                ui.label(a.getString(R.string.bd_monthly, money(debt.monthly)), 15f),
                 ui.lp(top = 6),
             )
             val next = debt.nextUnpaid()
             if (next != null) {
                 card.addView(
-                    ui.label(a.getString(R.string.p5_next_due, dateText(debt, next)), 14f, p.muted),
+                    ui.label(a.getString(R.string.bd_next_due, dateText(debt, next)), 14f, p.muted),
                     ui.lp(top = 2),
                 )
             }
             card.addView(
                 ui.label(
-                    a.getString(R.string.p5_paid_of, num(debt.paid.size), num(debt.count)),
+                    a.getString(R.string.bd_paid_of, num(debt.paid.size), num(debt.count)),
                     14f,
                     p.muted,
                 ),
@@ -180,7 +181,7 @@ class DebtsScreen(private val a: NotesActivity) {
         card.setOnClickListener {
             when {
                 e.conflict -> a.showConflict(e.id, e.versions)
-                debt == null -> confirmDelete(e.id, R.string.p5_unreadable_msg)
+                debt == null -> confirmDelete(e.id, R.string.bd_unreadable_msg)
                 else -> showDetail(e.id, e.name, debt)
             }
         }
@@ -194,24 +195,23 @@ class DebtsScreen(private val a: NotesActivity) {
         var debt = start
         val today = LocalDate.now()
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
-        col.addView(header(name, { showList() }), ui.lp(bottom = 16))
+        col.addView(header(name) { showList() }, ui.lp(bottom = 16))
 
         val summary = ui.card()
-        val monthlyText = ui.label(a.getString(R.string.p5_monthly, money(debt.monthly)), 16f, bold = true)
+        summary.addView(ui.label(a.getString(R.string.bd_monthly, money(debt.monthly)), 16f, bold = true))
         val paidText = ui.label("", 14f, p.muted)
         val leftText = ui.label("", 20f, p.primary, bold = true)
-        summary.addView(monthlyText)
         summary.addView(paidText, ui.lp(top = 4))
         summary.addView(leftText, ui.lp(top = 8))
         col.addView(summary, ui.lp(bottom = 12))
 
         val buttons = ui.row()
         buttons.addView(
-            ui.outlineButton(a.getString(R.string.p5_edit)) { showForm(Existing(id, name, debt)) },
+            ui.outlineButton(a.getString(R.string.bd_edit)) { showForm(Existing(id, name, debt)) },
             ui.lp(width = 0, weight = 1f, end = 6),
         )
         buttons.addView(
-            ui.dangerButton(a.getString(R.string.p5_delete)) { confirmDelete(id, R.string.p5_delete_confirm) },
+            ui.dangerButton(a.getString(R.string.bd_delete)) { confirmDelete(id, R.string.bd_delete_confirm) },
             ui.lp(width = 0, weight = 1f, start = 6),
         )
         col.addView(buttons, ui.lp(bottom = 16))
@@ -220,20 +220,20 @@ class DebtsScreen(private val a: NotesActivity) {
         val labels = ArrayList<TextView>()
 
         fun paintSummary() {
-            paidText.text = a.getString(R.string.p5_paid_of, num(debt.paid.size), num(debt.count))
-            leftText.text = a.getString(R.string.p5_left, money(debt.amountLeft()))
+            paidText.text = a.getString(R.string.bd_paid_of, num(debt.paid.size), num(debt.count))
+            leftText.text = a.getString(R.string.bd_left, money(debt.amountLeft()))
         }
 
         fun paint(k: Int) {
             val paid = k in debt.paid
             val overdue = debt.isOverdue(k, today)
             val status = when {
-                paid -> a.getString(R.string.p5_status_paid)
-                overdue -> a.getString(R.string.p5_overdue)
-                else -> a.getString(R.string.p5_status_unpaid)
+                paid -> a.getString(R.string.bd_status_paid)
+                overdue -> a.getString(R.string.bd_overdue)
+                else -> a.getString(R.string.bd_status_unpaid)
             }
             labels[k - 1].text = a.getString(
-                R.string.p5_month_row,
+                R.string.bd_month_row,
                 num(k),
                 dateText(debt, k),
                 money(debt.monthly),
@@ -270,21 +270,23 @@ class DebtsScreen(private val a: NotesActivity) {
     // ------------------------------------------------------------------- form
 
     private fun showForm(ex: Existing?) {
-        val cal = ex?.debt?.calendar ?: Lang.calendar(a)
+        val cal = ex?.debt?.calendar ?: view()
         a.onBack = { if (ex != null) showDetail(ex.id, ex.name, ex.debt) else showList() }
         val first = ex?.debt?.firstDue ?: JalaliDate.today(cal)
 
-        val name = ui.field(ex?.name ?: "", a.getString(R.string.p5_name))
+        val name = ui.field(ex?.name ?: "", a.getString(R.string.bd_name))
         val monthly = ui.field(
-            ex?.debt?.monthly?.let { Lang.digits(a, it.stripTrailingZeros().toPlainString()) } ?: "",
-            a.getString(R.string.p5_monthly_label),
+            ex?.debt?.monthly?.let { Lang.localizeDigits(it.stripTrailingZeros().toPlainString(), tag()) } ?: "",
+            a.getString(R.string.bd_monthly_label),
+            ltr = true,
         )
-        val year = ui.field(Lang.digits(a, first.year.toString()), a.getString(R.string.p5_year))
-        val month = ui.field(Lang.digits(a, first.month.toString()), a.getString(R.string.p5_month))
-        val day = ui.field(Lang.digits(a, first.day.toString()), a.getString(R.string.p5_day))
+        val year = ui.field(Lang.localizeDigits(first.year.toString(), tag()), a.getString(R.string.bd_year), ltr = true)
+        val month = ui.field(Lang.localizeDigits(first.month.toString(), tag()), a.getString(R.string.bd_month), ltr = true)
+        val day = ui.field(Lang.localizeDigits(first.day.toString(), tag()), a.getString(R.string.bd_day), ltr = true)
         val count = ui.field(
-            Lang.digits(a, (ex?.debt?.count ?: 12).toString()),
-            a.getString(R.string.p5_count),
+            Lang.localizeDigits((ex?.debt?.count ?: 12).toString(), tag()),
+            a.getString(R.string.bd_count),
+            ltr = true,
         )
 
         fun intOf(f: EditText): Int? = JalaliDate.asciiDigits(f.text.toString().trim()).toIntOrNull()
@@ -297,14 +299,24 @@ class DebtsScreen(private val a: NotesActivity) {
             val d = intOf(day)
             val date = if (y != null && mo != null && d != null) JalaliDate.validDate(y, mo, d, cal) else null
             val c = intOf(count)
-            when {
-                n.isEmpty() -> { a.toast(a.getString(R.string.p5_err_name)); return }
-                m == null || m.signum() <= 0 -> { a.toast(a.getString(R.string.p5_err_amount)); return }
-                date == null -> { a.toast(a.getString(R.string.p5_err_date)); return }
-                c == null || c !in 1..600 -> { a.toast(a.getString(R.string.p5_err_count)); return }
+            if (n.isEmpty()) {
+                a.toast(a.getString(R.string.bd_err_name))
+                return
             }
-            val paid = (ex?.debt?.paid ?: emptySet()).filter { it <= c!! }.toSet()
-            val debt = BankDebt(n, m!!, cal, date!!, c!!, paid)
+            if (m == null || m.signum() <= 0) {
+                a.toast(a.getString(R.string.bd_err_amount))
+                return
+            }
+            if (date == null) {
+                a.toast(a.getString(R.string.bd_err_date))
+                return
+            }
+            if (c == null || c !in 1..600) {
+                a.toast(a.getString(R.string.bd_err_count))
+                return
+            }
+            val paid = (ex?.debt?.paid ?: emptySet()).filter { it <= c }.toSet()
+            val debt = BankDebt(n, m, cal, date, c, paid)
             a.inBackground(
                 work = {
                     if (ex == null) {
@@ -324,31 +336,31 @@ class DebtsScreen(private val a: NotesActivity) {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val top = ui.row()
         top.addView(
-            ui.pill(a.getString(R.string.editor_back), filled = false) { a.onBack?.invoke() },
+            ui.pill(a.getString(R.string.back), filled = false) { a.onBack?.invoke() },
             ui.lp(width = WRAP),
         )
         top.addView(View(a), ui.lp(width = 0, height = 1, weight = 1f))
-        top.addView(ui.pill(a.getString(R.string.editor_save), filled = true) { save() }, ui.lp(width = WRAP))
+        top.addView(ui.pill(a.getString(R.string.save), filled = true) { save() }, ui.lp(width = WRAP))
         col.addView(top, ui.lp(bottom = 16))
         col.addView(
-            ui.label(a.getString(if (ex == null) R.string.p5_form_new else R.string.p5_form_edit), 28f, bold = true),
+            ui.label(a.getString(if (ex == null) R.string.bd_form_new else R.string.bd_form_edit), 28f, bold = true),
             ui.lp(bottom = 16),
         )
 
-        col.addView(ui.label(a.getString(R.string.editor_title), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(a.getString(R.string.field_title), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(name, ui.lp(bottom = 16))
-        col.addView(ui.label(a.getString(R.string.p5_monthly_label), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(a.getString(R.string.bd_monthly_label), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(monthly, ui.lp(bottom = 16))
 
-        val calName = a.getString(if (cal == CalKind.JALALI) R.string.p5_cal_jalali else R.string.p5_cal_gregorian)
-        col.addView(ui.label(a.getString(R.string.p5_first_due, calName), 13f, p.muted), ui.lp(bottom = 4))
+        val calName = a.getString(if (cal == CalKind.JALALI) R.string.bd_cal_jalali else R.string.bd_cal_gregorian)
+        col.addView(ui.label(a.getString(R.string.bd_first_due, calName), 13f, p.muted), ui.lp(bottom = 4))
         val dateRow = ui.row()
         dateRow.addView(year, ui.lp(width = 0, weight = 1.4f, end = 8))
         dateRow.addView(month, ui.lp(width = 0, weight = 1f, end = 8))
         dateRow.addView(day, ui.lp(width = 0, weight = 1f))
         col.addView(dateRow, ui.lp(bottom = 16))
 
-        col.addView(ui.label(a.getString(R.string.p5_count), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(a.getString(R.string.bd_count), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(count, ui.lp())
         a.show(a.scrolled(col))
     }

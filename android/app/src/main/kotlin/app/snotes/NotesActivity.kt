@@ -83,21 +83,23 @@ private fun EditText.onChanged(action: () -> Unit) {
  */
 class NotesActivity : Activity() {
 
-    private lateinit var p: Palette
-    private lateinit var ui: Ui
+    internal lateinit var p: Palette
+    internal lateinit var ui: Ui
     private lateinit var bio: Biometric
     private lateinit var host: LinearLayout
 
     private val handler = Handler(Looper.getMainLooper())
 
+    internal val debts by lazy { DebtsScreen(this) }
+
     private var busy = false
-    private var onBack: (() -> Unit)? = null
+    internal var onBack: (() -> Unit)? = null
     private var autoPrompt: (() -> Unit)? = null
 
     // Saves the draft of the editor that is on screen (new notes only).
     private var editorFlush: (() -> Unit)? = null
 
-    private var notes: List<NoteRow> = emptyList()
+    internal var notes: List<NoteRow> = emptyList()
     private var openCategory: String? = null
     private var query = ""
 
@@ -201,12 +203,12 @@ class NotesActivity : Activity() {
     private fun currentDir(): String =
         prefs().getString("dir", null) ?: File(filesDir, "vault").absolutePath
 
-    private fun toast(message: String) {
+    internal fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     @Suppress("DEPRECATION")
-    private fun show(view: View) {
+    internal fun show(view: View) {
         screenId++
         handler.removeCallbacksAndMessages(null)
         editorFlush = null
@@ -218,14 +220,14 @@ class NotesActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else mask, mask)
     }
 
-    private fun scrolled(content: View): ScrollView = ScrollView(this).apply {
+    internal fun scrolled(content: View): ScrollView = ScrollView(this).apply {
         setBackgroundColor(p.bg)
         isFillViewport = true
         addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
     }
 
     /** A scrolling screen with the round "+" button in the corner. */
-    private fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
+    internal fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
         val root = FrameLayout(this).apply { setBackgroundColor(p.bg) }
         root.addView(
             ScrollView(this).apply { addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) },
@@ -246,7 +248,7 @@ class NotesActivity : Activity() {
     }
 
     /** Runs slow work (key derivation takes a second or two) off the UI thread. */
-    private fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
+    internal fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
         if (busy) return
         busy = true
         Thread {
@@ -345,7 +347,7 @@ class NotesActivity : Activity() {
         }
     }
 
-    private fun goHome() {
+    internal fun goHome() {
         openCategory = null
         query = ""
         showHome("")
@@ -409,6 +411,7 @@ class NotesActivity : Activity() {
                     name.isEmpty() -> toast(getString(R.string.give_category_name))
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
                         toast(getString(R.string.reserved_draft, Lang.isolate(DRAFT_CATEGORY)))
+                    isDebtCategory(name) -> toast(getString(R.string.bd_reserved, Lang.isolate(DEBT_CATEGORY)))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -850,6 +853,10 @@ class NotesActivity : Activity() {
             )
         }
         col.addView(
+            ui.outlineButton("🏦  " + getString(R.string.bd_title)) { debts.showList() },
+            ui.lp(bottom = 12),
+        )
+        col.addView(
             ui.outlineButton(getString(R.string.new_category_button)) { askNewCategory() },
             ui.lp(bottom = 12),
         )
@@ -888,6 +895,7 @@ class NotesActivity : Activity() {
 
         // The Drafts tile comes first, then the categories in alphabetical order.
         val entries = notes.groupBy { it.category }.entries
+            .filter { !isDebtCategory(it.key) }
             .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
         var i = 0
         while (i < entries.size) {
@@ -1098,7 +1106,9 @@ class NotesActivity : Activity() {
         }
         if (versions.size == 1 && !versions[0].deleted) {
             val v = versions[0]
-            if (v.category == DRAFT_CATEGORY) {
+            if (isDebtCategory(v.category)) {
+                debts.openById(id)
+            } else if (v.category == DRAFT_CATEGORY) {
                 openDraft(id, v)
             } else {
                 showEditor(id, v.category, v.title, v.body)
@@ -1268,6 +1278,10 @@ class NotesActivity : Activity() {
                 toast(getString(R.string.reserved_draft_choose, Lang.isolate(DRAFT_CATEGORY)))
                 return
             }
+            if (isDebtCategory(c)) {
+                toast(getString(R.string.bd_reserved, Lang.isolate(DEBT_CATEGORY)))
+                return
+            }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
                 toast(getString(R.string.amount_invalid, num(125000)))
                 return
@@ -1305,7 +1319,7 @@ class NotesActivity : Activity() {
         col.addView(cat, ui.lp())
 
         val suggestions = (resources.getStringArray(R.array.suggested_categories).toList() + notes.map { it.category })
-            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
+            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY && !isDebtCategory(it) }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val chipRow = ui.row()
@@ -1389,7 +1403,7 @@ class NotesActivity : Activity() {
 
     // --------------------------------------------------------------- conflict
 
-    private fun showConflict(id: String, versions: List<Version>) {
+    internal fun showConflict(id: String, versions: List<Version>) {
         onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
