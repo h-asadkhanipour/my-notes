@@ -83,23 +83,21 @@ private fun EditText.onChanged(action: () -> Unit) {
  */
 class NotesActivity : Activity() {
 
-    internal lateinit var p: Palette
-    internal lateinit var ui: Ui
+    private lateinit var p: Palette
+    private lateinit var ui: Ui
     private lateinit var bio: Biometric
     private lateinit var host: LinearLayout
 
     private val handler = Handler(Looper.getMainLooper())
 
-    internal val debts by lazy { DebtsScreen(this) }
-
     private var busy = false
-    internal var onBack: (() -> Unit)? = null
+    private var onBack: (() -> Unit)? = null
     private var autoPrompt: (() -> Unit)? = null
 
     // Saves the draft of the editor that is on screen (new notes only).
     private var editorFlush: (() -> Unit)? = null
 
-    internal var notes: List<NoteRow> = emptyList()
+    private var notes: List<NoteRow> = emptyList()
     private var openCategory: String? = null
     private var query = ""
 
@@ -112,9 +110,13 @@ class NotesActivity : Activity() {
     private var sharedAt = 0L
 
     private companion object {
-        // Survives recreate() when the language is changed.
-        var carriedShare: Shared? = null
-        var carriedAt = 0L
+        // Keeps a shared receipt alive across the recreate() that applies a new language.
+        private var carriedShare: Shared? = null
+        private var carriedAt = 0L
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,15 +135,14 @@ class NotesActivity : Activity() {
                 pendingShare = share
                 sharedAt = SystemClock.elapsedRealtime()
             }
-        }
-        if (savedInstanceState != null) {
+        } else {
             carriedShare?.let { share ->
                 pendingShare = share
                 sharedAt = carriedAt
             }
+            carriedShare = null
         }
-        carriedShare = null
-        showUnlock()
+        showStart()
     }
 
     /** Another app shared something while this one was already running. */
@@ -182,35 +183,30 @@ class NotesActivity : Activity() {
 
     private fun dp(value: Int): Int = ui.dp(value)
 
+    /** The back arrow points the other way in a right-to-left language. */
+    private fun backGlyph(): String = if (Lang.isRtl(Lang.current(this))) "›" else "‹"
+
+    /** A whole number for display: Persian digits when the app language is Persian. */
+    private fun num(n: Int): String = Lang.localizeDigits(n.toString(), Lang.current(this))
+
+    /** A category name for display. Stored names stay as typed; only the empty and the reserved Drafts name are translated. */
+    private fun displayCategory(category: String): String = when {
+        category.isEmpty() -> getString(R.string.uncategorized)
+        category == DRAFT_CATEGORY -> getString(R.string.drafts)
+        else -> category
+    }
+
     private fun prefs() = getSharedPreferences("snotes", Context.MODE_PRIVATE)
 
     private fun currentDir(): String =
         prefs().getString("dir", null) ?: File(filesDir, "vault").absolutePath
 
-    internal fun toast(message: String) {
+    private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
-    /** Translates the few messages that notes-android/src/api.rs produces; others are shown as they are. */
-    internal fun localizeError(message: String?): String? = when {
-        message == null -> null
-        message == "wrong passphrase" -> getString(R.string.p4_err_wrong_passphrase)
-        message == "vault is locked" -> getString(R.string.p4_err_locked)
-        message.startsWith("text must not contain the control characters") -> getString(R.string.p4_err_control)
-        else -> message
-    }
-
-    /** Saves the language and rebuilds the screen. A shared receipt that is waiting is carried over. */
-    private fun setLanguage(code: String) {
-        if (Lang.code(this) == code) return
-        carriedShare = pendingShare
-        carriedAt = sharedAt
-        Lang.set(this, code)
-        recreate()
-    }
-
     @Suppress("DEPRECATION")
-    internal fun show(view: View) {
+    private fun show(view: View) {
         screenId++
         handler.removeCallbacksAndMessages(null)
         editorFlush = null
@@ -222,14 +218,14 @@ class NotesActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else mask, mask)
     }
 
-    internal fun scrolled(content: View): ScrollView = ScrollView(this).apply {
+    private fun scrolled(content: View): ScrollView = ScrollView(this).apply {
         setBackgroundColor(p.bg)
         isFillViewport = true
         addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
     }
 
     /** A scrolling screen with the round "+" button in the corner. */
-    internal fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
+    private fun screen(col: LinearLayout, fabAction: () -> Unit): FrameLayout {
         val root = FrameLayout(this).apply { setBackgroundColor(p.bg) }
         root.addView(
             ScrollView(this).apply { addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) },
@@ -250,7 +246,7 @@ class NotesActivity : Activity() {
     }
 
     /** Runs slow work (key derivation takes a second or two) off the UI thread. */
-    internal fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
+    private fun <T> inBackground(work: () -> T, onFail: () -> Unit = {}, done: (T) -> Unit) {
         if (busy) return
         busy = true
         Thread {
@@ -261,7 +257,10 @@ class NotesActivity : Activity() {
                     onSuccess = done,
                     onFailure = {
                         onFail()
-                        toast(localizeError(it.message) ?: getString(R.string.p0_error_generic))
+                        toast(
+                            it.message?.let { m -> friendlyMessage(this, m) }
+                                ?: getString(R.string.something_went_wrong),
+                        )
                     },
                 )
             }
@@ -278,7 +277,12 @@ class NotesActivity : Activity() {
         query = ""
         openCategory = null
         amountInfo = null
-        showUnlock()
+        showStart()
+    }
+
+    /** The language gate: the first-run picker on a fresh install, the unlock screen otherwise. */
+    private fun showStart() {
+        if (Lang.needsPicker(this)) showLanguagePicker() else showUnlock()
     }
 
     private fun vaultExists(dir: String): Boolean =
@@ -290,11 +294,11 @@ class NotesActivity : Activity() {
         return !inside && !Environment.isExternalStorageManager()
     }
 
-    internal fun openList(warnings: String) {
+    private fun openList(warnings: String) {
         try {
             notes = NativeVault.list()
         } catch (e: VaultException) {
-            showUnlock(localizeError(e.message))
+            showUnlock(e.message?.let { m -> friendlyMessage(this, m) })
             return
         }
         val share = takeShare()
@@ -318,16 +322,16 @@ class NotesActivity : Activity() {
         if (share.text.isBlank()) {
             showBrowse()
             AlertDialog.Builder(this)
-                .setTitle(getString(R.string.p0_shared_files_title))
-                .setMessage(getString(R.string.p0_shared_files_message))
-                .setPositiveButton(getString(R.string.p0_shared_write_note)) { _, _ ->
+                .setTitle(getString(R.string.shared_file_title))
+                .setMessage(getString(R.string.shared_file_message))
+                .setPositiveButton(getString(R.string.write_a_note)) { _, _ ->
                     showEditor(null, category, share.subject.take(120), "")
                 }
-                .setNegativeButton(getString(R.string.editor_cancel), null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show()
             return
         }
-        if (share.hasFile) toast(getString(R.string.p0_shared_text_only))
+        if (share.hasFile) toast(getString(R.string.shared_text_only))
         showEditor(null, category, share.subject.take(120), share.text, null, true)
     }
 
@@ -341,7 +345,7 @@ class NotesActivity : Activity() {
         }
     }
 
-    internal fun goHome() {
+    private fun goHome() {
         openCategory = null
         query = ""
         showHome("")
@@ -352,18 +356,18 @@ class NotesActivity : Activity() {
     /** One dialog: the warning, then the format. The export itself runs in the background. */
     private fun askExport(baseName: String, loader: () -> List<Line>) {
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.p0_export_title))
-            .setMessage(getString(R.string.p0_export_warning))
-            .setPositiveButton(getString(R.string.p0_export_pdf)) { _, _ -> runExport(baseName, true, loader) }
-            .setNegativeButton(getString(R.string.p0_export_text)) { _, _ -> runExport(baseName, false, loader) }
-            .setNeutralButton(getString(R.string.editor_cancel), null)
+            .setTitle(getString(R.string.export))
+            .setMessage(getString(R.string.export_warning))
+            .setPositiveButton(getString(R.string.export_pdf)) { _, _ -> runExport(baseName, true, loader) }
+            .setNegativeButton(getString(R.string.export_text)) { _, _ -> runExport(baseName, false, loader) }
+            .setNeutralButton(getString(R.string.cancel), null)
             .show()
     }
 
     private fun runExport(baseName: String, pdf: Boolean, loader: () -> List<Line>) {
         inBackground(
             work = { exportToDownloads(this, baseName, pdf, loader()) },
-            done = { folder -> toast(getString(R.string.p0_export_saved_to, folder)) },
+            done = { folder -> toast(getString(R.string.saved_to, Lang.isolate(folder))) },
         )
     }
 
@@ -377,7 +381,7 @@ class NotesActivity : Activity() {
                 if (v.deleted) return@forEachIndexed
                 val split = if (money) splitAmount(v.body) else AmountSplit("", v.body)
                 val label = if (versions.size > 1) {
-                    getString(R.string.p0_export_conflict_label, index + 1, versions.size)
+                    getString(R.string.conflict_version, num(index + 1), num(versions.size))
                 } else {
                     null
                 }
@@ -390,22 +394,21 @@ class NotesActivity : Activity() {
     // ------------------------------------------------------------ new category
 
     private fun askNewCategory() {
-        val field = ui.field("", getString(R.string.p0_newcat_hint))
+        val field = ui.field("", getString(R.string.category_name))
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.p0_newcat_title))
-            .setMessage(getString(R.string.p0_newcat_message))
+            .setTitle(getString(R.string.new_category))
+            .setMessage(getString(R.string.new_category_message))
             .setView(holder)
-            .setPositiveButton(getString(R.string.p0_continue)) { _, _ ->
+            .setPositiveButton(getString(R.string.continue_button)) { _, _ ->
                 val name = field.text.toString().trim()
                 when {
-                    name.isEmpty() -> toast(getString(R.string.p0_newcat_name_required))
+                    name.isEmpty() -> toast(getString(R.string.give_category_name))
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
-                        toast(getString(R.string.p0_newcat_reserved, DRAFT_CATEGORY))
-                    isDebtCategory(name) -> toast(getString(R.string.p5_reserved, DEBT_CATEGORY))
+                        toast(getString(R.string.reserved_draft, Lang.isolate(DRAFT_CATEGORY)))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -418,7 +421,7 @@ class NotesActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton(getString(R.string.editor_cancel), null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -428,11 +431,11 @@ class NotesActivity : Activity() {
         val prefs = prefs()
         if (!bio.available() || bio.enabledFor(dir) || prefs.getBoolean("bio_declined", false)) return
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.p0_fp_offer_title))
-            .setMessage(getString(R.string.p0_fp_offer_message))
-            .setPositiveButton(getString(R.string.p0_fp_turn_on)) { _, _ -> enableFingerprint(dir, pw) }
-            .setNegativeButton(getString(R.string.p0_fp_not_now), null)
-            .setNeutralButton(getString(R.string.p0_fp_dont_ask)) { _, _ ->
+            .setTitle(getString(R.string.fingerprint_offer_title))
+            .setMessage(getString(R.string.fingerprint_offer_message))
+            .setPositiveButton(getString(R.string.turn_on)) { _, _ -> enableFingerprint(dir, pw) }
+            .setNegativeButton(getString(R.string.not_now), null)
+            .setNeutralButton(getString(R.string.dont_ask_again)) { _, _ ->
                 prefs.edit().putBoolean("bio_declined", true).apply()
             }
             .show()
@@ -442,7 +445,7 @@ class NotesActivity : Activity() {
         bio.enable(
             pw,
             dir,
-            onSuccess = { toast(getString(R.string.p0_fp_enabled)) },
+            onSuccess = { toast(getString(R.string.fingerprint_on)) },
             onFail = { message -> if (message != null) toast(message) },
         )
     }
@@ -453,34 +456,38 @@ class NotesActivity : Activity() {
         val actions = ArrayList<() -> Unit>()
         if (bio.available()) {
             val enabled = bio.enabledFor(dir)
-            items.add(getString(if (enabled) R.string.p0_settings_fp_off else R.string.p0_settings_fp_on))
+            items.add(
+                getString(if (enabled) R.string.turn_off_fingerprint else R.string.turn_on_fingerprint),
+            )
             actions.add {
                 if (enabled) {
                     bio.disable()
-                    toast(getString(R.string.p0_fp_disabled))
+                    toast(getString(R.string.fingerprint_off))
                 } else {
                     askPassphraseThenEnable(dir)
                 }
             }
         }
-        items.add(getString(R.string.p0_settings_about))
+        items.add(getString(R.string.language))
+        actions.add { showLanguagePicker { showBrowse() } }
+        items.add(getString(R.string.about))
         actions.add { showAbout { showBrowse() } }
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.p0_settings_title))
+            .setTitle(getString(R.string.settings))
             .setItems(items.toTypedArray()) { _, which -> actions[which]() }
             .show()
     }
 
     private fun askPassphraseThenEnable(dir: String) {
-        val field = ui.field("", getString(R.string.p0_passphrase), password = true)
+        val field = ui.field("", getString(R.string.passphrase), password = true, ltr = true)
         val holder = FrameLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, FrameLayout.LayoutParams(MATCH, WRAP))
         }
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.p0_passphrase_confirm_title))
+            .setTitle(getString(R.string.confirm_passphrase))
             .setView(holder)
-            .setPositiveButton(getString(R.string.p0_continue)) { _, _ ->
+            .setPositiveButton(getString(R.string.continue_button)) { _, _ ->
                 val pw = field.text.toString()
                 val device = prefs().getString("device", null) ?: "phone"
                 // Opening the vault again proves the passphrase is right before it is stored.
@@ -492,7 +499,7 @@ class NotesActivity : Activity() {
                     },
                 )
             }
-            .setNegativeButton(getString(R.string.editor_cancel), null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -512,22 +519,22 @@ class NotesActivity : Activity() {
         val create = createMode ?: !vaultExists(dir0)
         val bioReady = !create && bio.available() && bio.enabledFor(dir0)
 
-        val folder = ui.field(dir0, getString(R.string.p0_vault_folder), fill = p.bg)
-        val device = ui.field(dev0, getString(R.string.p0_device_name), fill = p.bg)
-        val pass = ui.field("", getString(R.string.p0_passphrase), password = true, fill = p.bg)
-        val pass2 = ui.field("", getString(R.string.p0_passphrase_repeat), password = true, fill = p.bg)
-        val buttonLabel = getString(if (create) R.string.p0_create_vault else R.string.p0_unlock)
+        val folder = ui.field(dir0, getString(R.string.vault_folder), fill = p.bg, ltr = true)
+        val device = ui.field(dev0, getString(R.string.device_name), fill = p.bg, ltr = true)
+        val pass = ui.field("", getString(R.string.passphrase), password = true, fill = p.bg, ltr = true)
+        val pass2 = ui.field("", getString(R.string.repeat_passphrase), password = true, fill = p.bg, ltr = true)
+        val buttonLabel = getString(if (create) R.string.create_vault else R.string.unlock)
         var passButton: TextView? = null
 
         fun submit(pw: String, viaFingerprint: Boolean) {
             val dir = folder.text.toString().trim()
             val dev = device.text.toString().trim()
             if (dir.isEmpty() || dev.isEmpty() || pw.isEmpty()) {
-                toast(getString(R.string.p0_unlock_required))
+                toast(getString(R.string.fields_required))
                 return
             }
             if (needsAllFilesAccess(dir)) {
-                toast(getString(R.string.p0_unlock_all_files))
+                toast(getString(R.string.allow_all_files))
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -538,7 +545,7 @@ class NotesActivity : Activity() {
             }
             prefs.edit().putString("dir", dir).putString("device", dev).apply()
             val button = passButton
-            button?.text = getString(R.string.p2_working)
+            button?.text = getString(R.string.working)
             button?.alpha = 0.6f
             inBackground(
                 work = {
@@ -569,7 +576,7 @@ class NotesActivity : Activity() {
         fun go() {
             val pw = pass.text.toString()
             if (create && pw != pass2.text.toString()) {
-                toast(getString(R.string.passphrases_differ))
+                toast(getString(R.string.passphrases_mismatch))
                 return
             }
             submit(pw, false)
@@ -586,41 +593,29 @@ class NotesActivity : Activity() {
             gravity = Gravity.CENTER
             background = ui.shape(p.primary, 24)
         }
-        val langRow = ui.row().apply { gravity = Gravity.CENTER_HORIZONTAL }
-        langRow.addView(
-            ui.pill("English", filled = Lang.code(this) == Lang.EN) { setLanguage(Lang.EN) },
-            ui.lp(width = WRAP, end = 8),
-        )
-        langRow.addView(
-            ui.pill("فارسی", filled = Lang.code(this) == Lang.FA) { setLanguage(Lang.FA) },
-            ui.lp(width = WRAP),
-        )
-        col.addView(langRow, ui.lp(bottom = 20))
         col.addView(badge, LinearLayout.LayoutParams(dp(76), dp(76)))
-        col.addView(centered(ui.label(getString(R.string.app_title), 28f, bold = true)), ui.lp(top = 16))
+        col.addView(centered(ui.label(getString(R.string.app_name), 28f, bold = true)), ui.lp(top = 16))
         col.addView(
-            centered(ui.label(getString(R.string.app_tagline), 14f, p.muted)),
+            centered(ui.label(getString(R.string.tagline), 14f, p.muted)),
             ui.lp(top = 4, bottom = 16),
         )
-        col.addView(ui.banner(getString(R.string.prerelease_short)), ui.lp(bottom = 12))
+        col.addView(ui.banner(getString(R.string.prerelease_fake)), ui.lp(bottom = 12))
         if (pendingShare != null) {
-            col.addView(ui.banner(getString(R.string.unlock_for_receipt)), ui.lp(bottom = 12))
+            col.addView(ui.banner(getString(R.string.unlock_to_save_receipt)), ui.lp(bottom = 12))
         }
         if (message != null) col.addView(ui.banner(message, danger = true), ui.lp(bottom = 12))
 
         val card = ui.card()
         card.addView(
-            ui.label(getString(if (create) R.string.vault_create else R.string.welcome_back), 18f, bold = true),
+            ui.label(getString(if (create) R.string.create_your_vault else R.string.welcome_back), 18f, bold = true),
         )
         card.addView(
             ui.label(
-                getString(
-                    when {
-                        create -> R.string.hint_new_passphrase
-                        bioReady -> R.string.hint_fingerprint_or_passphrase
-                        else -> R.string.hint_passphrase
-                    },
-                ),
+                when {
+                    create -> getString(R.string.create_hint)
+                    bioReady -> getString(R.string.bio_ready_hint)
+                    else -> getString(R.string.unlock_hint)
+                },
                 14f,
                 p.muted,
             ),
@@ -633,7 +628,7 @@ class NotesActivity : Activity() {
         advanced.addView(ui.label(getString(R.string.vault_folder), 13f, p.muted), ui.lp(top = 14, bottom = 4))
         advanced.addView(folder, ui.lp())
         advanced.addView(
-            ui.label(getString(R.string.device_name), 13f, p.muted),
+            ui.label(getString(R.string.device_name_help), 13f, p.muted),
             ui.lp(top = 12, bottom = 4),
         )
         advanced.addView(device, ui.lp())
@@ -642,7 +637,7 @@ class NotesActivity : Activity() {
 
         if (bioReady) {
             col.addView(
-                ui.primaryButton("👆  " + getString(R.string.unlock_fingerprint)) { fingerprint() },
+                ui.primaryButton(getString(R.string.unlock_with_fingerprint)) { fingerprint() },
                 ui.lp(top = 16),
             )
             val b = ui.outlineButton(buttonLabel) { go() }
@@ -654,26 +649,27 @@ class NotesActivity : Activity() {
             col.addView(b, ui.lp(top = 16))
         }
         col.addView(
-            ui.textButton(getString(if (create) R.string.have_vault else R.string.new_vault_instead)) {
+            ui.textButton(getString(if (create) R.string.i_have_vault else R.string.create_new_vault)) {
                 showUnlock(null, !create, folder.text.toString().trim(), device.text.toString().trim())
             },
             ui.lp(top = 4),
         )
         col.addView(
-            ui.textButton(getString(R.string.folder_and_device)) {
+            ui.textButton(getString(R.string.vault_folder_device)) {
                 advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             },
             ui.lp(),
         )
         if (bioReady) {
             col.addView(
-                ui.textButton(getString(R.string.fingerprint_off)) {
+                ui.textButton(getString(R.string.turn_off_fingerprint)) {
                     bio.disable()
                     showUnlock()
                 },
                 ui.lp(),
             )
         }
+        col.addView(ui.textButton(getString(R.string.language)) { showLanguagePicker { showUnlock() } }, ui.lp())
         col.addView(ui.textButton(getString(R.string.about)) { showAbout { showUnlock() } }, ui.lp())
         show(scrolled(col))
 
@@ -684,11 +680,54 @@ class NotesActivity : Activity() {
         }
     }
 
-    // ------------------------------------------------------------------ about
+    // --------------------------------------------------------------- language
 
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(Lang.wrap(newBase))
+    /**
+     * The language picker. [back] is null on the first run (nothing to go back to) and
+     * leads back to the previous screen when the picker is opened later.
+     */
+    private fun showLanguagePicker(back: (() -> Unit)? = null) {
+        onBack = back
+        autoPrompt = null
+
+        fun choose(tag: String) {
+            if (back != null && tag == Lang.current(this)) {
+                back()
+                return
+            }
+            carriedShare = pendingShare
+            carriedAt = sharedAt
+            Lang.save(this, tag)
+            recreate()
+        }
+
+        val col = ui.column().apply {
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(32), dp(24), dp(32))
+        }
+        if (back != null) {
+            val top = ui.row()
+            top.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP))
+            col.addView(top, ui.lp(bottom = 16))
+        }
+        col.addView(centered(ui.label(getString(R.string.choose_language), 24f, bold = true)))
+        col.addView(
+            centered(ui.label(getString(R.string.choose_language_hint), 14f, p.muted)),
+            ui.lp(top = 4, bottom = 24),
+        )
+        val chosen = Lang.saved(this)
+        for (tag in Lang.SUPPORTED) {
+            val button = if (tag == chosen) {
+                ui.primaryButton(Lang.nativeName(tag)) { choose(tag) }
+            } else {
+                ui.outlineButton(Lang.nativeName(tag)) { choose(tag) }
+            }
+            col.addView(button, ui.lp(top = 10))
+        }
+        show(scrolled(col))
     }
+
+    // ------------------------------------------------------------------ about
 
     @Suppress("DEPRECATION")
     private fun appVersion(): String =
@@ -696,7 +735,7 @@ class NotesActivity : Activity() {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) {
             null
-        }) ?: getString(R.string.version_unknown)
+        }) ?: getString(R.string.unknown)
 
     private fun showAbout(back: () -> Unit) {
         onBack = back
@@ -704,20 +743,23 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
 
         val header = ui.row()
-        header.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+        header.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP, end = 12))
         header.addView(ui.label(getString(R.string.about), 28f, bold = true), ui.lp(width = 0, weight = 1f))
         col.addView(header, ui.lp(bottom = 16))
 
-        col.addView(ui.label(getString(R.string.app_title), 22f, bold = true))
+        col.addView(ui.label(getString(R.string.app_name), 22f, bold = true))
         col.addView(
-            ui.label(getString(R.string.about_version, Lang.digits(this, appVersion())), 14f, p.muted),
+            ui.label(getString(R.string.version, Lang.isolate(appVersion())), 14f, p.muted),
             ui.lp(bottom = 16),
         )
 
         val open = ui.card()
         open.addView(ui.label(getString(R.string.about_open_title), 18f, bold = true))
         open.addView(
-            ui.label(getString(R.string.about_open_body), 15f),
+            ui.label(
+                getString(R.string.about_open_text),
+                15f,
+            ),
             ui.lp(top = 6),
         )
         open.addView(
@@ -733,15 +775,18 @@ class NotesActivity : Activity() {
         col.addView(open, ui.lp(bottom = 12))
 
         val privacy = ui.card()
-        privacy.addView(ui.label(getString(R.string.about_privacy_title), 18f, bold = true))
+        privacy.addView(ui.label(getString(R.string.about_private_title), 18f, bold = true))
         privacy.addView(
-            ui.label(getString(R.string.about_privacy_body), 15f),
+            ui.label(
+                getString(R.string.about_private_text),
+                15f,
+            ),
             ui.lp(top = 6),
         )
         col.addView(privacy, ui.lp(bottom = 12))
 
         col.addView(
-            ui.banner(getString(R.string.prerelease_long)),
+            ui.banner(getString(R.string.about_prerelease)),
             ui.lp(),
         )
         show(scrolled(col))
@@ -749,17 +794,22 @@ class NotesActivity : Activity() {
 
     // ------------------------------------------------------------------- home
 
-    private fun header(title: String, subtitle: String, back: (() -> Unit)?): LinearLayout {
+    private fun header(
+        title: String,
+        subtitle: String,
+        back: (() -> Unit)?,
+        userTitle: Boolean = false,
+    ): LinearLayout {
         val row = ui.row()
         if (back != null) {
-            row.addView(ui.pill("‹", filled = false) { back() }, ui.lp(width = WRAP, end = 12))
+            row.addView(ui.pill(backGlyph(), filled = false) { back() }, ui.lp(width = WRAP, end = 12))
         }
         val titles = ui.column()
-        titles.addView(ui.label(title, 28f, bold = true))
+        titles.addView(ui.label(title, 28f, bold = true, userText = userTitle))
         titles.addView(ui.label(subtitle, 14f, p.muted))
         row.addView(titles, ui.lp(width = 0, weight = 1f))
         row.addView(ui.pill("⚙", filled = false) { showSettings() }, ui.lp(width = WRAP, end = 8))
-        row.addView(ui.pill("🔒 " + getString(R.string.lock), filled = false) { lockNow() }, ui.lp(width = WRAP))
+        row.addView(ui.pill(getString(R.string.lock_button), filled = false) { lockNow() }, ui.lp(width = WRAP))
         return row
     }
 
@@ -777,31 +827,30 @@ class NotesActivity : Activity() {
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
         val categories = notes.map { it.category }.distinct().size
-        val subtitle = resources.getQuantityString(R.plurals.note_count, notes.size, Lang.number(this, notes.size)) +
-            " · " +
-            resources.getQuantityString(R.plurals.category_count, categories, Lang.number(this, categories))
+        val notesText = resources.getQuantityString(R.plurals.notes_count, notes.size, num(notes.size))
+        val catsText = resources.getQuantityString(R.plurals.categories_count, categories, num(categories))
+        val subtitle = "$notesText · $catsText"
         col.addView(header(getString(R.string.notes_title), subtitle, null), ui.lp(bottom = 12))
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner(getString(R.string.unreadable_files, warnings)), ui.lp(bottom = 12))
+            col.addView(
+                ui.banner(getString(R.string.files_unreadable, Lang.isolate(warnings))),
+                ui.lp(bottom = 12),
+            )
         }
         val drafts = notes.count { it.category == DRAFT_CATEGORY }
         if (drafts > 0) {
-            val text = resources.getQuantityString(R.plurals.unsaved_drafts, drafts, Lang.number(this, drafts))
+            val text = resources.getQuantityString(R.plurals.drafts_banner, drafts, num(drafts))
             col.addView(ui.banner(text), ui.lp(bottom = 12))
         }
         if (notes.any { it.conflict }) {
             col.addView(
-                ui.banner(getString(R.string.conflict_tiles_banner)),
+                ui.banner(getString(R.string.conflict_home_banner)),
                 ui.lp(bottom = 12),
             )
         }
         col.addView(
-            ui.outlineButton("🏦  " + getString(R.string.p5_debts_title)) { debts.showList() },
-            ui.lp(bottom = 12),
-        )
-        col.addView(
-            ui.outlineButton("＋  " + getString(R.string.new_category)) { askNewCategory() },
+            ui.outlineButton(getString(R.string.new_category_button)) { askNewCategory() },
             ui.lp(bottom = 12),
         )
         if (notes.isNotEmpty()) col.addView(searchField { fillHome() }, ui.lp(bottom = 12))
@@ -816,7 +865,7 @@ class NotesActivity : Activity() {
         host.removeAllViews()
         if (notes.isEmpty()) {
             host.addView(
-                ui.emptyState(getString(R.string.no_notes_title), getString(R.string.no_notes_body)),
+                ui.emptyState(getString(R.string.no_notes_title), getString(R.string.no_notes_hint)),
                 ui.lp(top = 24),
             )
             return
@@ -828,7 +877,7 @@ class NotesActivity : Activity() {
             }
             if (hits.isEmpty()) {
                 host.addView(
-                    ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_body)),
+                    ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_hint)),
                     ui.lp(top = 24),
                 )
             } else {
@@ -839,7 +888,6 @@ class NotesActivity : Activity() {
 
         // The Drafts tile comes first, then the categories in alphabetical order.
         val entries = notes.groupBy { it.category }.entries
-            .filter { !isDebtCategory(it.key) }
             .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
         var i = 0
         while (i < entries.size) {
@@ -854,7 +902,12 @@ class NotesActivity : Activity() {
                 } else {
                     val category = e.key
                     line.addView(
-                        ui.tile(category, e.value.size, e.value.count { it.conflict }) {
+                        ui.tile(
+                            category,
+                            e.value.size,
+                            e.value.count { it.conflict },
+                            displayName = if (category == DRAFT_CATEGORY) displayCategory(category) else null,
+                        ) {
                             openCategory = category
                             query = ""
                             showBrowse()
@@ -881,26 +934,27 @@ class NotesActivity : Activity() {
         val inCat = notes.filter { it.category == cat }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(110)) }
 
-        val subtitle = resources.getQuantityString(R.plurals.note_count, inCat.size, Lang.number(this, inCat.size))
-        val catTitle = when (cat) {
-            DRAFT_CATEGORY -> getString(R.string.drafts)
-            "" -> getString(R.string.uncategorized)
-            else -> cat
-        }
-        col.addView(header(catTitle, subtitle, { goHome() }), ui.lp(bottom = 12))
+        val subtitle = resources.getQuantityString(R.plurals.notes_count, inCat.size, num(inCat.size))
+        col.addView(
+            header(displayCategory(cat), subtitle, { goHome() }, userTitle = cat != DRAFT_CATEGORY),
+            ui.lp(bottom = 12),
+        )
 
         if (warnings.isNotEmpty()) {
-            col.addView(ui.banner(getString(R.string.unreadable_files, warnings)), ui.lp(bottom = 12))
+            col.addView(
+                ui.banner(getString(R.string.files_unreadable, Lang.isolate(warnings))),
+                ui.lp(bottom = 12),
+            )
         }
         if (cat == DRAFT_CATEGORY) {
             col.addView(
-                ui.banner(getString(R.string.drafts_banner)),
+                ui.banner(getString(R.string.drafts_category_banner)),
                 ui.lp(bottom = 12),
             )
         }
         if (inCat.any { it.conflict }) {
             col.addView(
-                ui.banner(getString(R.string.conflict_notes_banner)),
+                ui.banner(getString(R.string.conflict_category_banner)),
                 ui.lp(bottom = 12),
             )
         }
@@ -955,7 +1009,7 @@ class NotesActivity : Activity() {
         if (money) host.addView(totalCard(visible, q.isNotEmpty()), ui.lp(bottom = 12))
         if (visible.isEmpty()) {
             host.addView(
-                ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_body)),
+                ui.emptyState(getString(R.string.no_match_title), getString(R.string.no_match_hint)),
                 ui.lp(top = 12),
             )
             return
@@ -969,11 +1023,11 @@ class NotesActivity : Activity() {
     private fun totalCard(visible: List<NoteRow>, filtered: Boolean): View {
         val card = ui.card()
         card.addView(
-            ui.label(getString(if (filtered) R.string.p2_total_matching else R.string.p2_total), 13f, p.muted),
+            ui.label(getString(if (filtered) R.string.total_matching else R.string.total), 13f, p.muted),
         )
         val info = amountInfo
         if (info == null) {
-            card.addView(ui.label(getString(R.string.p2_adding_up), 16f, p.muted), ui.lp(top = 4))
+            card.addView(ui.label(getString(R.string.adding_up), 16f, p.muted), ui.lp(top = 4))
             return card
         }
         var total = BigDecimal.ZERO
@@ -985,16 +1039,15 @@ class NotesActivity : Activity() {
                 counted++
             }
         }
-        card.addView(ui.label(formatAmount(total), 30f, p.primary, bold = true), ui.lp(top = 4))
+        card.addView(
+            ui.label(formatAmount(total, Lang.current(this)), 30f, p.primary, bold = true),
+            ui.lp(top = 4),
+        )
         val without = visible.size - counted
         if (without > 0) {
             card.addView(
                 ui.label(
-                    getString(
-                        R.string.p2_not_counted,
-                        Lang.number(this, without),
-                        Lang.number(this, visible.size),
-                    ),
+                    getString(R.string.not_counted, num(without), num(visible.size)),
                     13f,
                     p.muted,
                 ),
@@ -1010,23 +1063,23 @@ class NotesActivity : Activity() {
             val top = ui.row()
             if (withCategory) {
                 top.addView(
-                    ui.badge(n.category.ifEmpty { getString(R.string.p2_uncategorized) }, p.accentFor(n.category)),
+                    ui.badge(displayCategory(n.category), p.accentFor(n.category), userText = true),
                     ui.lp(width = WRAP),
                 )
             }
             if (n.conflict) {
                 top.addView(
-                    ui.badge(getString(R.string.p2_conflict_badge), p.danger, p.danger),
+                    ui.badge(getString(R.string.conflict), p.danger, p.danger),
                     ui.lp(width = WRAP, start = if (withCategory) 8 else 0),
                 )
             }
             card.addView(top, ui.lp(bottom = 8))
         }
         val line = ui.row()
-        line.addView(ui.label(n.title, 17f, bold = true), ui.lp(width = 0, weight = 1f))
+        line.addView(ui.label(n.title, 17f, bold = true, userText = true), ui.lp(width = 0, weight = 1f))
         if (amount != null) {
             line.addView(
-                ui.label(formatAmount(amount), 17f, p.primary, bold = true),
+                ui.label(formatAmount(amount, Lang.current(this)), 17f, p.primary, bold = true),
                 ui.lp(width = WRAP, start = 12),
             )
         }
@@ -1040,14 +1093,12 @@ class NotesActivity : Activity() {
         val versions = try {
             NativeVault.show(id)
         } catch (e: VaultException) {
-            toast(localizeError(e.message) ?: getString(R.string.p3_read_failed))
+            toast(e.message?.let { m -> friendlyMessage(this, m) } ?: getString(R.string.could_not_read_note))
             return
         }
         if (versions.size == 1 && !versions[0].deleted) {
             val v = versions[0]
-            if (isDebtCategory(v.category)) {
-                debts.openById(id)
-            } else if (v.category == DRAFT_CATEGORY) {
+            if (v.category == DRAFT_CATEGORY) {
                 openDraft(id, v)
             } else {
                 showEditor(id, v.category, v.title, v.body)
@@ -1089,14 +1140,14 @@ class NotesActivity : Activity() {
         fromShare: Boolean = false,
     ) {
         val split = splitAmount(body)
-        val cat = ui.field(category, getString(R.string.editor_category))
-        val ttl = ui.field(title, getString(R.string.editor_title))
-        val amt = ui.field(split.amount, getString(R.string.p3_amount_hint))
-        val bod = ui.field(split.text, getString(R.string.editor_body_hint), multiline = true)
+        val cat = ui.field(category, getString(R.string.field_category))
+        val ttl = ui.field(title, getString(R.string.field_title))
+        val amt = ui.field(split.amount, getString(R.string.hint_amount), ltr = true)
+        val bod = ui.field(split.text, getString(R.string.hint_note), multiline = true)
 
         // The amount field only appears for money categories such as expenses and rent.
         val amtBox = ui.column()
-        amtBox.addView(ui.label(getString(R.string.editor_amount_label), 13f, p.muted), ui.lp(bottom = 4))
+        amtBox.addView(ui.label(getString(R.string.field_amount), 13f, p.muted), ui.lp(bottom = 4))
         amtBox.addView(amt, ui.lp(bottom = 16))
         fun syncAmount() {
             amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
@@ -1106,8 +1157,8 @@ class NotesActivity : Activity() {
         // Receipts of payments made for other people get hints that fit them.
         fun syncHints() {
             val receipt = isReceiptCategory(cat.text.toString())
-            ttl.hint = getString(if (receipt) R.string.editor_title_hint_receipt else R.string.editor_title_hint)
-            bod.hint = getString(if (receipt) R.string.editor_body_hint_receipt else R.string.editor_body_hint)
+            ttl.hint = getString(if (receipt) R.string.hint_title_receipt else R.string.field_title)
+            bod.hint = getString(if (receipt) R.string.hint_note_receipt else R.string.hint_note)
         }
         syncHints()
 
@@ -1185,21 +1236,21 @@ class NotesActivity : Activity() {
             }
             val dialog = AlertDialog.Builder(this)
             if (id == null) {
-                dialog.setMessage(getString(R.string.editor_unsaved_prompt))
-                dialog.setPositiveButton(getString(R.string.editor_keep_draft)) { _, _ ->
+                dialog.setMessage(getString(R.string.keep_draft_message))
+                dialog.setPositiveButton(getString(R.string.keep_draft)) { _, _ ->
                     flushDraft()
                     showBrowse()
                 }
-                dialog.setNegativeButton(getString(R.string.editor_discard)) { _, _ ->
+                dialog.setNegativeButton(getString(R.string.discard)) { _, _ ->
                     saved = true
                     draftId?.let { d -> runCatching { NativeVault.delete(d) } }
                     showBrowse()
                 }
-                dialog.setNeutralButton(getString(R.string.editor_keep_editing), null)
+                dialog.setNeutralButton(getString(R.string.keep_editing), null)
             } else {
-                dialog.setMessage(getString(R.string.editor_discard_changes))
-                dialog.setPositiveButton(getString(R.string.editor_discard)) { _, _ -> showBrowse() }
-                dialog.setNegativeButton(getString(R.string.editor_keep_editing), null)
+                dialog.setMessage(getString(R.string.discard_changes_message))
+                dialog.setPositiveButton(getString(R.string.discard)) { _, _ -> showBrowse() }
+                dialog.setNegativeButton(getString(R.string.keep_editing), null)
             }
             dialog.show()
         }
@@ -1210,19 +1261,15 @@ class NotesActivity : Activity() {
             val a = amt.text.toString().trim()
             val b = joinAmount(a, bod.text.toString())
             if (c.isEmpty() || t.isEmpty()) {
-                toast(getString(R.string.editor_required))
+                toast(getString(R.string.category_title_required))
                 return
             }
             if (c.equals(DRAFT_CATEGORY, ignoreCase = true)) {
-                toast(getString(R.string.editor_reserved, DRAFT_CATEGORY))
-                return
-            }
-            if (isDebtCategory(c)) {
-                toast(getString(R.string.p5_reserved, DEBT_CATEGORY))
+                toast(getString(R.string.reserved_draft_choose, Lang.isolate(DRAFT_CATEGORY)))
                 return
             }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
-                toast(getString(R.string.editor_amount_invalid))
+                toast(getString(R.string.amount_invalid, num(125000)))
                 return
             }
             saved = true
@@ -1241,24 +1288,24 @@ class NotesActivity : Activity() {
         onBack = { leave() }
 
         val heading = when {
-            id != null -> getString(R.string.editor_heading_edit)
-            draft != null -> getString(R.string.editor_heading_draft)
-            else -> getString(R.string.editor_heading_new)
+            id != null -> getString(R.string.edit_note)
+            draft != null -> getString(R.string.draft)
+            else -> getString(R.string.new_note)
         }
 
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill(getString(R.string.editor_back), filled = false) { leave() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.back), filled = false) { leave() }, ui.lp(width = WRAP))
         header.addView(View(this), ui.lp(width = 0, height = 1, weight = 1f))
-        header.addView(ui.pill(getString(R.string.editor_save), filled = true) { save() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.save), filled = true) { save() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
         col.addView(ui.label(heading, 28f, bold = true), ui.lp(bottom = 16))
 
-        col.addView(ui.label(getString(R.string.editor_category), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_category), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(cat, ui.lp())
 
-        val suggestions = (listOf("cards", "expenses", "receipts", "rent", "todo") + notes.map { it.category })
-            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY && !isDebtCategory(it) }
+        val suggestions = (resources.getStringArray(R.array.suggested_categories).toList() + notes.map { it.category })
+            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val chipRow = ui.row()
@@ -1274,15 +1321,15 @@ class NotesActivity : Activity() {
         chipScroll.addView(chipRow, FrameLayout.LayoutParams(WRAP, WRAP))
         col.addView(chipScroll, ui.lp(top = 8, bottom = 16))
 
-        col.addView(ui.label(getString(R.string.editor_title), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_title), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(ttl, ui.lp(bottom = 16))
         col.addView(amtBox, ui.lp())
-        col.addView(ui.label(getString(R.string.editor_note), 13f, p.muted), ui.lp(bottom = 4))
+        col.addView(ui.label(getString(R.string.field_note), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())
 
         if (id != null) {
             col.addView(
-                ui.outlineButton(getString(R.string.editor_export_note)) {
+                ui.outlineButton(getString(R.string.export_note)) {
                     // Exports what is on the screen now, including edits not saved yet.
                     val item = ExportItem(
                         cat.text.toString().trim(),
@@ -1296,14 +1343,17 @@ class NotesActivity : Activity() {
                 },
                 ui.lp(top = 24),
             )
-            col.addView(ui.dangerButton(getString(R.string.editor_delete_note)) { confirmDelete(id) }, ui.lp(top = 12))
+            col.addView(
+                ui.dangerButton(getString(R.string.delete_note)) { confirmDelete(id) },
+                ui.lp(top = 12),
+            )
         }
         if (draft != null) {
             col.addView(
-                ui.dangerButton(getString(R.string.editor_delete_draft)) {
+                ui.dangerButton(getString(R.string.delete_draft)) {
                     AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.editor_delete_draft_confirm))
-                        .setPositiveButton(getString(R.string.editor_delete)) { _, _ ->
+                        .setMessage(getString(R.string.delete_draft_confirm))
+                        .setPositiveButton(getString(R.string.delete)) { _, _ ->
                             val d = draftId
                             saved = true
                             if (d != null) {
@@ -1316,7 +1366,7 @@ class NotesActivity : Activity() {
                                 openList("")
                             }
                         }
-                        .setNegativeButton(getString(R.string.editor_cancel), null)
+                        .setNegativeButton(getString(R.string.cancel), null)
                         .show()
                 },
                 ui.lp(top = 24),
@@ -1329,34 +1379,39 @@ class NotesActivity : Activity() {
 
     private fun confirmDelete(id: String) {
         AlertDialog.Builder(this)
-            .setMessage(getString(R.string.editor_delete_note_confirm))
-            .setPositiveButton(getString(R.string.editor_delete)) { _, _ ->
+            .setMessage(getString(R.string.delete_note_confirm))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 inBackground(work = { NativeVault.delete(id) }, done = { openList("") })
             }
-            .setNegativeButton(getString(R.string.editor_cancel), null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
     // --------------------------------------------------------------- conflict
 
-    internal fun showConflict(id: String, versions: List<Version>) {
+    private fun showConflict(id: String, versions: List<Version>) {
         onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
-        header.addView(ui.pill(getString(R.string.editor_back), filled = false) { showBrowse() }, ui.lp(width = WRAP))
+        header.addView(ui.pill(getString(R.string.back), filled = false) { showBrowse() }, ui.lp(width = WRAP))
         col.addView(header, ui.lp(bottom = 16))
         col.addView(ui.label(getString(R.string.conflict_title), 28f, bold = true))
         col.addView(
-            ui.banner(getString(R.string.conflict_banner)),
+            ui.banner(
+                getString(R.string.conflict_explain),
+            ),
             ui.lp(top = 12, bottom = 12),
         )
         for (v in versions) {
             val card = ui.card()
-            card.addView(ui.label(getString(R.string.conflict_version, v.id.take(8), v.counter), 13f, p.muted))
-            val content = if (v.deleted) getString(R.string.conflict_deleted) else "${v.category} · ${v.title}\n\n${v.body}"
-            card.addView(ui.label(content, 16f), ui.lp(top = 8, bottom = 12))
+            val counter = Lang.localizeDigits(v.counter.toString(), Lang.current(this))
             card.addView(
-                ui.primaryButton(getString(R.string.conflict_keep)) {
+                ui.label(getString(R.string.version_edit, Lang.isolate(v.id.take(8)), counter), 13f, p.muted),
+            )
+            val content = if (v.deleted) getString(R.string.deleted_marker) else "${v.category} · ${v.title}\n\n${v.body}"
+            card.addView(ui.label(content, 16f, userText = true), ui.lp(top = 8, bottom = 12))
+            card.addView(
+                ui.primaryButton(getString(R.string.keep_this_version)) {
                     inBackground(work = { NativeVault.resolve(id, v.id) }, done = { openList("") })
                 },
             )

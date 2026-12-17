@@ -56,11 +56,11 @@ class Biometric(private val context: Context) {
             deleteKey()
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, createKey()) }
         } catch (e: Exception) {
-            onFail(e.message ?: context.getString(R.string.bio_create_key_failed))
+            onFail(e.message ?: context.getString(R.string.bio_err_create_key))
             return
         }
         prompt(
-            title = context.getString(R.string.bio_enable_title),
+            title = context.getString(R.string.bio_title_enable),
             cipher = cipher,
             onResult = { c ->
                 val bytes = passphrase.toByteArray(Charsets.UTF_8)
@@ -74,7 +74,7 @@ class Biometric(private val context: Context) {
                     onSuccess()
                 } catch (e: Exception) {
                     deleteKeyQuietly()
-                    onFail(e.message ?: context.getString(R.string.bio_store_failed))
+                    onFail(e.message ?: context.getString(R.string.bio_err_store))
                 } finally {
                     bytes.fill(0)
                 }
@@ -91,7 +91,7 @@ class Biometric(private val context: Context) {
         val ct = prefs.getString(PREF_CT, null)
         val iv = prefs.getString(PREF_IV, null)
         if (ct == null || iv == null || prefs.getString(PREF_DIR, null) != dir) {
-            onFail(context.getString(R.string.bio_not_set_up))
+            onFail(context.getString(R.string.bio_not_setup))
             return
         }
         val cipher = try {
@@ -101,7 +101,7 @@ class Biometric(private val context: Context) {
             }
         } catch (e: KeyPermanentlyInvalidatedException) {
             disable()
-            onFail(context.getString(R.string.bio_fingerprints_changed))
+            onFail(context.getString(R.string.bio_changed))
             return
         } catch (e: Exception) {
             disable()
@@ -109,7 +109,7 @@ class Biometric(private val context: Context) {
             return
         }
         prompt(
-            title = context.getString(R.string.bio_unlock_title),
+            title = context.getString(R.string.bio_title_unlock),
             cipher = cipher,
             onResult = { c ->
                 val bytes = try {
@@ -118,7 +118,7 @@ class Biometric(private val context: Context) {
                     null
                 }
                 if (bytes == null) {
-                    onFail(context.getString(R.string.bio_unlock_failed))
+                    onFail(context.getString(R.string.bio_err_unlock))
                 } else {
                     try {
                         onSecret(String(bytes, Charsets.UTF_8))
@@ -147,7 +147,7 @@ class Biometric(private val context: Context) {
                 if (finished) return
                 finished = true
                 val c = result?.cryptoObject?.cipher
-                if (c == null) onFail(context.getString(R.string.bio_check_failed)) else onResult(c)
+                if (c == null) onFail(context.getString(R.string.bio_err_check)) else onResult(c)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
@@ -159,7 +159,7 @@ class Biometric(private val context: Context) {
 
         val prompt = BiometricPrompt.Builder(context)
             .setTitle(title)
-            .setSubtitle(context.getString(R.string.bio_touch_sensor))
+            .setSubtitle(context.getString(R.string.bio_subtitle))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .setNegativeButton(context.getString(R.string.bio_use_passphrase), context.mainExecutor) { _, _ ->
                 if (!finished) {

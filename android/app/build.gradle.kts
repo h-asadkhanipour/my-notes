@@ -35,6 +35,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Development builds use the release key when the workflow provides it, so they
+            // install over a release build and over each other without uninstalling.
+            val debugSigning = signingConfigs.findByName("release")
+            if (debugSigning != null) signingConfig = debugSigning
+        }
         release {
             isMinifyEnabled = false
             val releaseSigning = signingConfigs.findByName("release")
@@ -58,5 +64,9 @@ android {
 
 }
 
-// No dependencies on purpose: plain Android views, and the Rust library
+// No app dependencies on purpose: plain Android views, and the Rust library
 // (built by cargo-ndk into src/main/jniLibs) does all the real work.
+// JUnit is the only dependency, and only the unit tests use it (it never reaches the APK).
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}

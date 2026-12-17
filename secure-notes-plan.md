@@ -121,6 +121,12 @@ All logic lives in `notes-core`. The UI is thin and holds no secrets or business
 - Validate with the Luhn checksum and an MM/YY pattern. Always show the result for correction.
 - Delete the photo after extraction unless I choose to keep it, and then store it encrypted.
 
+### Persian language support (added during Stage 8)
+- Status: implemented in the Android app, waiting for the manual tests on a phone and a review by a native Persian reader. The detailed checklist is `android/PERSIAN-SUPPORT-CHECKLIST.md`.
+- English and Persian, chosen on the first screen and changeable later. Right-to-left layout, Persian digits, localized PDF and text export, localized error messages.
+- The vault format does not change: stored data is never translated. The `snotes` tool and the core error texts stay English.
+- Jalali dates are a separate feature, not done.
+
 ---
 
 ## 6. Estimate

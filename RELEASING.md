@@ -12,7 +12,7 @@ A release is a Git tag plus a signed APK published on GitHub. The tag is the sin
 
 ## One-time setup: the signing key
 
-Android installs an update over an installed app only if both are signed with the same key. The debug builds get a new key on every run, so they cannot be updated in place. Releases use one key that you make once and keep.
+Android installs an update over an installed app only if both are signed with the same key. Releases and development builds (android-apk.yml) use the same key, which you make once and keep. A build made with a random debug key cannot be updated in place and must never be installed.
 
 In Termux:
 
@@ -60,6 +60,13 @@ In Termux:
    Open it from your file manager and install it. Installing a newer release over an older one keeps your vault, because both are signed with the same key. Fingerprint unlock may need to be set up again.
 
 Anyone can check a download against the `.sha256` file in the release: `sha256sum -c snotes-v0.2.0.apk.sha256`.
+
+## Rules that keep the vault safe across updates
+
+- Never uninstall the app to update it. Uninstalling deletes the vault stored inside the app.
+- Always keep the same signing key.
+- Always raise the version in `Cargo.toml` for a release. The version code is computed from it, and Android refuses an update with a lower version code. Development builds use the version code of the version in `Cargo.toml`.
+- Every version must open vaults written by all older versions, see the compatibility rule in `FORMAT.md`.
 
 ## If something goes wrong
 

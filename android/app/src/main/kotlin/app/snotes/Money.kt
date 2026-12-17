@@ -78,8 +78,8 @@ fun parseAmount(text: String): BigDecimal? {
     return cleaned.toBigDecimalOrNull()
 }
 
-/** 1234567.5 becomes "1,234,567.5". */
-fun formatAmount(value: BigDecimal): String {
+/** 1234567.5 becomes "1,234,567.5". With [tag] = "fa" the digits and separators are Persian. */
+fun formatAmount(value: BigDecimal, tag: String = Lang.EN): String {
     val plain = value.stripTrailingZeros().toPlainString()
     val negative = plain.startsWith("-")
     val digits = plain.removePrefix("-")
@@ -87,7 +87,7 @@ fun formatAmount(value: BigDecimal): String {
     val whole = if (dot < 0) digits else digits.substring(0, dot)
     val fraction = if (dot < 0) "" else digits.substring(dot)
     val grouped = whole.reversed().chunked(3).joinToString(",").reversed()
-    return (if (negative) "-" else "") + grouped + fraction
+    return Lang.localizeDigits((if (negative) "-" else "") + grouped + fraction, tag)
 }
 
 /** The amounts found for the notes of one category, by note id. */
