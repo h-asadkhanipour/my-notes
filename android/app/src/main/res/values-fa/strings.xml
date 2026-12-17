@@ -136,4 +136,11 @@
     <string name="p0_unlock">باز کردن قفل</string>
     <string name="p0_unlock_required">پوشه، نام دستگاه و گذرواژه همگی الزامی هستند</string>
     <string name="p0_unlock_all_files">دسترسی «همه فایل‌ها» را برای این برنامه مجاز کنید، سپس برگردید و دوباره تلاش کنید</string>
+    <string name="p2_working">در حال انجام…</string>
+    <string name="p2_total_matching">مجموع یادداشت‌های منطبق</string>
+    <string name="p2_total">مجموع</string>
+    <string name="p2_adding_up">در حال جمع زدن…</string>
+    <string name="p2_not_counted">%1$s از %2$s یادداشت شمرده نشدند (مبلغ ندارند یا در تداخل‌اند).</string>
+    <string name="p2_uncategorized">بدون دسته</string>
+    <string name="p2_conflict_badge">تداخل</string>
 </resources>

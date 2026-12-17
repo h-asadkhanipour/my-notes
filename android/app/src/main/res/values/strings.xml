@@ -136,4 +136,11 @@
     <string name="p0_unlock">Unlock</string>
     <string name="p0_unlock_required">Folder, device name and passphrase are all required</string>
     <string name="p0_unlock_all_files">Allow \"All files access\" for this app, then come back and try again</string>
+    <string name="p2_working">Working…</string>
+    <string name="p2_total_matching">Total of matching notes</string>
+    <string name="p2_total">Total</string>
+    <string name="p2_adding_up">Adding up…</string>
+    <string name="p2_not_counted">%1$s of %2$s notes are not counted (no amount, or in conflict).</string>
+    <string name="p2_uncategorized">uncategorized</string>
+    <string name="p2_conflict_badge">CONFLICT</string>
 </resources>

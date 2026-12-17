@@ -504,7 +504,7 @@ class NotesActivity : Activity() {
             }
             prefs.edit().putString("dir", dir).putString("device", dev).apply()
             val button = passButton
-            button?.text = "Working…"
+            button?.text = getString(R.string.p2_working)
             button?.alpha = 0.6f
             inBackground(
                 work = {
@@ -919,10 +919,12 @@ class NotesActivity : Activity() {
 
     private fun totalCard(visible: List<NoteRow>, filtered: Boolean): View {
         val card = ui.card()
-        card.addView(ui.label(if (filtered) "Total of matching notes" else "Total", 13f, p.muted))
+        card.addView(
+            ui.label(getString(if (filtered) R.string.p2_total_matching else R.string.p2_total), 13f, p.muted),
+        )
         val info = amountInfo
         if (info == null) {
-            card.addView(ui.label("Adding up…", 16f, p.muted), ui.lp(top = 4))
+            card.addView(ui.label(getString(R.string.p2_adding_up), 16f, p.muted), ui.lp(top = 4))
             return card
         }
         var total = BigDecimal.ZERO
@@ -939,7 +941,11 @@ class NotesActivity : Activity() {
         if (without > 0) {
             card.addView(
                 ui.label(
-                    "$without of ${visible.size} notes are not counted (no amount, or in conflict).",
+                    getString(
+                        R.string.p2_not_counted,
+                        Lang.number(this, without),
+                        Lang.number(this, visible.size),
+                    ),
                     13f,
                     p.muted,
                 ),
@@ -955,13 +961,13 @@ class NotesActivity : Activity() {
             val top = ui.row()
             if (withCategory) {
                 top.addView(
-                    ui.badge(n.category.ifEmpty { "uncategorized" }, p.accentFor(n.category)),
+                    ui.badge(n.category.ifEmpty { getString(R.string.p2_uncategorized) }, p.accentFor(n.category)),
                     ui.lp(width = WRAP),
                 )
             }
             if (n.conflict) {
                 top.addView(
-                    ui.badge("CONFLICT", p.danger, p.danger),
+                    ui.badge(getString(R.string.p2_conflict_badge), p.danger, p.danger),
                     ui.lp(width = WRAP, start = if (withCategory) 8 else 0),
                 )
             }
