@@ -100,7 +100,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [ ] Moved to the next release (0.6.0); needs `NotesActivity.part01` and `part02` pasted alone: Save a draft of a new debt like other notes: the form is kept as an encrypted draft in the `Drafts` category after 10 seconds of typing and when the screen is left, appears in the Drafts tile, and is removed when the debt is saved. Opening a debt draft returns to the debt form with the fields filled. Default (change if you disagree): same mechanism and delay as ordinary note drafts.
 - [x] Strings for the new labels in both `strings.xml` files, with the same keys in both (checked by `android-apk.yml`).
 - [x] Developer guide: `docs/DEVELOPER_GUIDE.md` and a short `AGENTS.md` at the repository root, saying that no local Rust or Android toolchain is needed because GitHub Actions builds and tests everything; linked from `README.md`.
-- [ ] New release now, without the debt draft (your request; the draft goes to 0.6.0): bump to `0.5.0` in `Cargo.toml`, run through CI, tag `v0.5.0` (D15 to D17 apply again).
+- [x] Done: release v0.5.0 published (CI, Android APK and Release runs green; apk and .sha256 attached), without the debt draft (your request; the draft goes to 0.6.0). Bump to `0.5.0` in `Cargo.toml`, run through CI, tag `v0.5.0` (D15 to D17 apply again).
 
 ### Release
 
