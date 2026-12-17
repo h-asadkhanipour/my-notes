@@ -143,4 +143,16 @@
     <string name="p2_not_counted">%1$s of %2$s notes are not counted (no amount, or in conflict).</string>
     <string name="p2_uncategorized">uncategorized</string>
     <string name="p2_conflict_badge">CONFLICT</string>
+    <string name="p3_amount_hint">Amount (numbers only)</string>
+    <string name="p3_read_failed">Could not read the note</string>
+    <string name="p3_export_no_title">(no title)</string>
+    <string name="p3_export_category">Category: %1$s</string>
+    <string name="p3_export_amount">Amount: %1$s</string>
+    <string name="p3_export_exported_on">Exported on %1$s</string>
+    <string name="p3_export_uncategorized">uncategorized</string>
+    <string name="p3_export_summary">%1$s · exported on %2$s</string>
+    <string name="p3_export_total">Total: %1$s</string>
+    <string name="p3_export_not_counted">%1$s of %2$s notes are not counted (no amount, or in conflict).</string>
+    <string name="p3_export_err_create">Could not create the file in Downloads</string>
+    <string name="p3_export_err_open">Could not open the file for writing</string>
 </resources>

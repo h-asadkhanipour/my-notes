@@ -858,7 +858,7 @@ class NotesActivity : Activity() {
         col.addView(
             ui.outlineButton(getString(R.string.export_category)) {
                 askExport("category-" + safeName(cat, "category")) {
-                    buildCategoryLines(cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
+                    buildCategoryLines(this, cat, loadCategoryItems(cat, inCat), isMoneyCategory(cat))
                 }
             },
             ui.lp(bottom = 12),
@@ -991,7 +991,7 @@ class NotesActivity : Activity() {
         val versions = try {
             NativeVault.show(id)
         } catch (e: VaultException) {
-            toast(e.message ?: "Could not read the note")
+            toast(e.message ?: getString(R.string.p3_read_failed))
             return
         }
         if (versions.size == 1 && !versions[0].deleted) {
@@ -1038,10 +1038,10 @@ class NotesActivity : Activity() {
         fromShare: Boolean = false,
     ) {
         val split = splitAmount(body)
-        val cat = ui.field(category, "Category")
-        val ttl = ui.field(title, "Title")
-        val amt = ui.field(split.amount, "Amount (numbers only)")
-        val bod = ui.field(split.text, "Write your note…", multiline = true)
+        val cat = ui.field(category, getString(R.string.editor_category))
+        val ttl = ui.field(title, getString(R.string.editor_title))
+        val amt = ui.field(split.amount, getString(R.string.p3_amount_hint))
+        val bod = ui.field(split.text, getString(R.string.editor_body_hint), multiline = true)
 
         // The amount field only appears for money categories such as expenses and rent.
         val amtBox = ui.column()
@@ -1236,7 +1236,7 @@ class NotesActivity : Activity() {
                         bod.text.toString(),
                         null,
                     )
-                    val lines = buildNoteLines(item)
+                    val lines = buildNoteLines(this, item)
                     askExport(safeName(item.title)) { lines }
                 },
                 ui.lp(top = 24),

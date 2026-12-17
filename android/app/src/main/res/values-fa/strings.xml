@@ -143,4 +143,16 @@
     <string name="p2_not_counted">%1$s از %2$s یادداشت شمرده نشدند (مبلغ ندارند یا در تداخل‌اند).</string>
     <string name="p2_uncategorized">بدون دسته</string>
     <string name="p2_conflict_badge">تداخل</string>
+    <string name="p3_amount_hint">مبلغ (فقط عدد)</string>
+    <string name="p3_read_failed">یادداشت خوانده نشد</string>
+    <string name="p3_export_no_title">(بدون عنوان)</string>
+    <string name="p3_export_category">دسته: %1$s</string>
+    <string name="p3_export_amount">مبلغ: %1$s</string>
+    <string name="p3_export_exported_on">صادر شده در %1$s</string>
+    <string name="p3_export_uncategorized">بدون دسته</string>
+    <string name="p3_export_summary">%1$s · صادر شده در %2$s</string>
+    <string name="p3_export_total">مجموع: %1$s</string>
+    <string name="p3_export_not_counted">%1$s از %2$s یادداشت شمرده نشدند (مبلغ ندارند یا در تداخل‌اند).</string>
+    <string name="p3_export_err_create">ساخت فایل در Downloads ممکن نبود</string>
+    <string name="p3_export_err_open">باز کردن فایل برای نوشتن ممکن نبود</string>
 </resources>
