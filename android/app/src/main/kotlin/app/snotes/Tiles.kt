@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 /** A small picture for the usual categories. Any other category gets a folder. */
 fun categoryIcon(category: String): String = when (category.trim().lowercase()) {
     "drafts" -> "📝"
+    DEBT_CATEGORY -> "🏦"
     "cards", "card", "credit cards", "credit card" -> "💳"
     "receipts", "receipt", "رسید", "رسیدها" -> "🧾"
     "expenses", "expense", "household", "household expenses" -> "💰"
@@ -28,14 +29,27 @@ fun Ui.tile(category: String, count: Int, conflicts: Int, onClick: () -> Unit): 
     icon.background = shape(tint(accent, 80), 14)
     top.addView(icon, lp(width = dp(44), height = dp(44)))
     top.addView(View(tile.context), lp(width = 0, height = 1, weight = 1f))
-    if (conflicts > 0) top.addView(badge("CONFLICT", p.danger, p.danger), lp(width = WRAP))
+    if (conflicts > 0) {
+        val conflict = tile.context.getString(R.string.conflict_badge)
+        top.addView(badge(conflict, p.danger, p.danger), lp(width = WRAP))
+    }
     tile.addView(top, lp())
 
     tile.addView(View(tile.context), lp(height = 0, weight = 1f))
-    val name = label(category.ifEmpty { "uncategorized" }, 17f, bold = true)
+    val shown = when {
+        category.isEmpty() -> tile.context.getString(R.string.uncategorized)
+        category.equals("Drafts", ignoreCase = true) -> tile.context.getString(R.string.drafts)
+        else -> category
+    }
+    val name = label(shown, 17f, bold = true)
     name.maxLines = 2
     tile.addView(name, lp())
-    tile.addView(label(if (count == 1) "1 note" else "$count notes", 13f, p.muted), lp(top = 2))
+    val notesText = tile.context.resources.getQuantityString(
+        R.plurals.note_count,
+        count,
+        Lang.number(tile.context, count),
+    )
+    tile.addView(label(notesText, 13f, p.muted), lp(top = 2))
 
     ripple(tile, 20)
     tile.setOnClickListener { onClick() }

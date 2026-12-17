@@ -48,7 +48,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 - [x] New `JalaliDate.kt`: `data class CalDate(year, month, day)`; convert to and from `java.time.LocalDate`. Anchor: 1405-01-01 = 2026-03-21. Leap year when `year % 33` is in {1,5,9,13,17,22,26,30}. Months 1-6 have 31 days, 7-11 have 30, month 12 has 29 (30 in a leap year). Accept years 1380-1450 only.
 - [x] Same file: `addMonths(first, n)` for both calendars with the D11 clamp, `monthLength`, `today(calendar)`, and parse/format of `yyyy-MM-dd` accepting Persian digits. The calendar enum is `CalKind`. The 1380-1450 limit applies to entered dates (Gregorian ones by their Jalali year); computed due dates may go past it.
-- [ ] New `BankDebt.kt`: `const val DEBT_CATEGORY = "bank debts"` and a parser/writer for this note body (title = debt name). Use `splitAmount`, `joinAmount`, `parseAmount` from `Money.kt`.
+- [x] New `BankDebt.kt`: `const val DEBT_CATEGORY = "bank debts"` and a parser/writer for this note body (title = debt name). Use `splitAmount`, `joinAmount`, `parseAmount` from `Money.kt`. Unknown or repeated lines make the body unreadable, so a rewrite never drops text.
 
       Amount: 5000000
       Calendar: jalali
@@ -57,19 +57,19 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
       Paid: 1,2,5
 
   `Calendar` is `jalali` or `gregorian`. `Paid` holds 1-based month numbers and may be empty. An unreadable body returns null. `Count` is 1-600.
-- [ ] Same file: calculations: due date of month k; next unpaid month; overdue (unpaid and before today); unpaid months due by the end of the current month (D10); amount left = monthly x unpaid count; totals and remaining count over all debts (D5, D6).
+- [x] Same file: calculations: due date of month k; next unpaid month; overdue (unpaid and before today); unpaid months due by the end of the current month (D10); amount left = monthly x unpaid count; totals and remaining count over all debts (D5, D6). The caller leaves conflicted debts out of the totals (D14).
 
 ### Language
 
 - [x] New `Lang.kt`: read and write preference `lang` (`en` or `fa`) in the `snotes` SharedPreferences; wrap a `Context` with that locale and its layout direction using `createConfigurationContext`; format numbers (D13).
 - [ ] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
 - [ ] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work.
-- [ ] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
+- [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
 - [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files.
 - [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged.
 - [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same.
-- [ ] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
-- [ ] `Ui.kt` (`fab`): move the "Add note" content description to resources.
+- [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
+- [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
 - [ ] `Biometric.kt`: move every user-visible literal to resources.
 - [ ] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`.
 - [ ] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
@@ -84,7 +84,7 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [ ] Same file, form: name, monthly payment, first due date (year, month, day fields in the calendar of the language), count. Validate all of them. When editing, keep the stored calendar and paid numbers, and drop paid numbers above the new count.
 - [ ] Same file, conflict: a conflicted debt opens the existing conflict screen.
 - [ ] `NotesActivity.kt`, note editor save: reject `bank debts` as a typed category, case-insensitive, as is done for `Drafts`.
-- [ ] `Tiles.kt` (`categoryIcon`): add `"bank debts" -> "🏦"`.
+- [x] `Tiles.kt` (`categoryIcon`): add `"bank debts" -> "🏦"`.
 
 ### Docs
 
@@ -109,5 +109,6 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [ ] Function names for the home and unlock screens must be confirmed from the pasted code.
 - [ ] `recreate()` could drop a receipt that was shared and not yet saved.
 - [ ] There are no Kotlin tests, so calendar results are checked by hand.
+- [ ] The `Biometric.kt` paste was cut off partway; it is needed in full before its strings are moved.
 - [ ] `java.time` needs Android API 26 or core library desugaring; confirm `minSdk` in the app's Gradle file.
 - [ ] Each mark-paid adds a record to the vault file, and there is no compaction yet.

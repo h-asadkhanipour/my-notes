@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_note">افزودن یادداشت</string>
+    <string name="conflict_badge">تعارض</string>
+    <string name="uncategorized">بدون دسته</string>
+    <string name="drafts">پیش‌نویس‌ها</string>
+    <plurals name="note_count">
+        <item quantity="one">%1$s یادداشت</item>
+        <item quantity="other">%1$s یادداشت</item>
+    </plurals>
+</resources>
