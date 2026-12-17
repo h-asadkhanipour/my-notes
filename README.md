@@ -56,7 +56,9 @@ In money categories (expenses, household expenses, rent, landlord payments, and 
 
 ## Build and test
 
-You need a recent stable Rust toolchain.
+Coding agents and new contributors: read `docs/DEVELOPER_GUIDE.md` first. The project is built and tested by GitHub Actions, so you do not need to install Rust, the Android SDK or anything else on your own machine.
+
+If you do want to build locally, you need a recent stable Rust toolchain.
 
 ```
 cargo test --workspace
