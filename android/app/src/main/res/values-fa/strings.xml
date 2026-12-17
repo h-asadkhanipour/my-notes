@@ -147,7 +147,7 @@
         <item>هزینه&#8204;ها</item>
         <item>رسیدها</item>
         <item>اجاره</item>
-        <item>کارها</item>
+        <item>لیست کارها</item>
     </string-array>
     <string name="export_no_title">(بدون عنوان)</string>
     <string name="export_category_line">دسته: %1$s</string>

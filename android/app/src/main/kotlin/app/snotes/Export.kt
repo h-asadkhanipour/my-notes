@@ -40,7 +40,12 @@ class ExportItem(
     val label: String?,
 )
 
-private fun now(): String = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
+private fun now(context: Context): String {
+    val lang = Lang.current(context)
+    val kind = if (lang == Lang.FA) CalKind.JALALI else CalKind.GREGORIAN
+    val time = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+    return Lang.localizeDigits(JalaliDate.display(JalaliDate.today(kind)) + " " + time, lang)
+}
 
 /** A file name made of letters, digits, spaces, dashes and underscores. */
 fun safeName(text: String, fallback: String = "note"): String {
@@ -65,7 +70,7 @@ fun buildNoteLines(context: Context, item: ExportItem): List<Line> {
         out.add(Line(item.body.trimEnd(), Kind.BODY))
     }
     out.add(Line("", Kind.GAP))
-    out.add(Line(context.getString(R.string.export_exported_on, Lang.isolate(now())), Kind.META))
+    out.add(Line(context.getString(R.string.export_exported_on, Lang.isolate(now(context))), Kind.META))
     return out
 }
 
@@ -76,7 +81,7 @@ fun buildCategoryLines(context: Context, category: String, items: List<ExportIte
     val notesText = context.resources.getQuantityString(R.plurals.notes_count, items.size, count)
     out.add(
         Line(
-            context.getString(R.string.export_category_meta, notesText, Lang.isolate(now())),
+            context.getString(R.string.export_category_meta, notesText, Lang.isolate(now(context))),
             Kind.META,
         ),
     )

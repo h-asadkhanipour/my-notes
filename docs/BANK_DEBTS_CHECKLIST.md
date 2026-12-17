@@ -118,8 +118,8 @@ Decisions taken in this round:
 Tasks:
 
 - [x] Date display helper `JalaliDate.display` and the Bank Debts date texts use it.
-- [ ] Dates in exports and every other screen use `yyyy/mm/dd`. Needs `Export.kt` pasted.
-- [ ] Persian name of the `todo` suggestion changed to «لیست کارها». Needs `values-fa/strings.xml` pasted alone.
+- [x] Done (exports use `yyyy/mm/dd`, Jalali in Persian): Dates in exports and every other screen use `yyyy/mm/dd`. Needs `Export.kt` pasted.
+- [x] Done (`values-fa/strings.xml` line 150, icon in `Tiles.kt`): Persian name of the `todo` suggestion changed to «لیست کارها». Needs `values-fa/strings.xml` pasted alone.
 - [ ] New `PersonDebt.kt` (parser, writer, balance), reserved category `people debts`, rejected as a typed category.
 - [ ] New `PeopleScreen.kt`: list with totals (I owe, owed to me), person detail with entries, add person, add debt, add payment, settled mark, conflict, delete.
 - [ ] Receipt editor: switch, person choice (existing or new, direction), payment entry added and receipt saved. Needs `NotesActivity.part01` pasted alone.

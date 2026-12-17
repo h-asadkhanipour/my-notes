@@ -12,7 +12,7 @@ fun categoryIcon(category: String): String = when (category.trim().lowercase(Loc
     "receipts", "receipt", "رسید", "رسیدها" -> "🧾"
     "expenses", "expense", "household", "household expenses", "هزینه", "هزینه\u200cها", "هزینهها" -> "💰"
     "rent", "landlord", "payments", "landlord payments", "اجاره" -> "🏠"
-    "todo", "to-do", "todos", "tasks", "کار", "کارها" -> "✅"
+    "todo", "to-do", "todos", "tasks", "کار", "کارها", "لیست کارها" -> "✅"
     else -> "📁"
 }
 
