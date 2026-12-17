@@ -90,6 +90,8 @@ class NotesActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
 
+    internal val debts by lazy { DebtsScreen(this) }
+
     private var busy = false
     internal var onBack: (() -> Unit)? = null
     private var autoPrompt: (() -> Unit)? = null
@@ -288,7 +290,7 @@ class NotesActivity : Activity() {
         return !inside && !Environment.isExternalStorageManager()
     }
 
-    private fun openList(warnings: String) {
+    internal fun openList(warnings: String) {
         try {
             notes = NativeVault.list()
         } catch (e: VaultException) {
@@ -339,7 +341,7 @@ class NotesActivity : Activity() {
         }
     }
 
-    private fun goHome() {
+    internal fun goHome() {
         openCategory = null
         query = ""
         showHome("")
@@ -403,6 +405,7 @@ class NotesActivity : Activity() {
                     name.isEmpty() -> toast(getString(R.string.p0_newcat_name_required))
                     name.equals(DRAFT_CATEGORY, ignoreCase = true) ->
                         toast(getString(R.string.p0_newcat_reserved, DRAFT_CATEGORY))
+                    isDebtCategory(name) -> toast(getString(R.string.p5_reserved, DEBT_CATEGORY))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -794,6 +797,10 @@ class NotesActivity : Activity() {
             )
         }
         col.addView(
+            ui.outlineButton("🏦  " + getString(R.string.p5_debts_title)) { debts.showList() },
+            ui.lp(bottom = 12),
+        )
+        col.addView(
             ui.outlineButton("＋  " + getString(R.string.new_category)) { askNewCategory() },
             ui.lp(bottom = 12),
         )
@@ -832,6 +839,7 @@ class NotesActivity : Activity() {
 
         // The Drafts tile comes first, then the categories in alphabetical order.
         val entries = notes.groupBy { it.category }.entries
+            .filter { !isDebtCategory(it.key) }
             .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
         var i = 0
         while (i < entries.size) {
@@ -1037,7 +1045,9 @@ class NotesActivity : Activity() {
         }
         if (versions.size == 1 && !versions[0].deleted) {
             val v = versions[0]
-            if (v.category == DRAFT_CATEGORY) {
+            if (isDebtCategory(v.category)) {
+                debts.openById(id)
+            } else if (v.category == DRAFT_CATEGORY) {
                 openDraft(id, v)
             } else {
                 showEditor(id, v.category, v.title, v.body)
@@ -1207,6 +1217,10 @@ class NotesActivity : Activity() {
                 toast(getString(R.string.editor_reserved, DRAFT_CATEGORY))
                 return
             }
+            if (isDebtCategory(c)) {
+                toast(getString(R.string.p5_reserved, DEBT_CATEGORY))
+                return
+            }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
                 toast(getString(R.string.editor_amount_invalid))
                 return
@@ -1244,7 +1258,7 @@ class NotesActivity : Activity() {
         col.addView(cat, ui.lp())
 
         val suggestions = (listOf("cards", "expenses", "receipts", "rent", "todo") + notes.map { it.category })
-            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY }
+            .filter { it.isNotEmpty() && it != DRAFT_CATEGORY && !isDebtCategory(it) }
             .distinct()
         val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val chipRow = ui.row()
@@ -1325,7 +1339,7 @@ class NotesActivity : Activity() {
 
     // --------------------------------------------------------------- conflict
 
-    private fun showConflict(id: String, versions: List<Version>) {
+    internal fun showConflict(id: String, versions: List<Version>) {
         onBack = { showBrowse() }
         val col = ui.column().apply { setPadding(dp(16), dp(20), dp(16), dp(32)) }
         val header = ui.row()
