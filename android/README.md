@@ -18,6 +18,10 @@ Kotlin files in `app/src/main/kotlin/app/snotes/`:
 - `Biometric.kt`: fingerprint unlock.
 - `Money.kt`: amounts and totals for money categories.
 - `Export.kt`: export of notes and categories as text and PDF.
+- `Lang.kt`: the English / Persian choice, the layout direction and Persian digits.
+- `JalaliDate.kt`: the Jalali and Gregorian calendars and date conversion.
+- `BankDebt.kt`: the format of a debt note and the debt calculations.
+- `DebtsScreen.kt`: the Bank Debts screens (list, months, form).
 
 The Rust bridge is in `../notes-android`.
 
@@ -113,6 +117,24 @@ What this means:
 - Anyone who can make your finger touch the sensor can open the vault. Without fingerprint unlock, they would also need the passphrase.
 - A device with a compromised operating system can attack the Keystore. Leave fingerprint unlock off if your threat model includes that.
 - Fingerprint unlock is tied to one vault folder. If you switch folders, set it up again.
+
+## Language
+
+On the first page (the unlock or create-vault screen) tap `English` or `فارسی`. The choice is saved on the phone and the whole app changes: every screen and dialog, Persian digits, and right to left layout in Persian. In Persian, dates use the Jalali calendar. Names you typed yourself (categories, titles) are never translated. Messages that come from the Rust library are shown as they are, except "wrong passphrase", "vault is locked" and the control character message.
+
+## Bank Debts
+
+The "Bank Debts" button on the home screen opens a list of your bank debts.
+
+- Tap + to add a debt: name, monthly payment, first due date (year, month, day, in the calendar of the current language) and the number of monthly payments.
+- The card on top shows what is due this month and unpaid (delayed months included), the total left to pay, and the number of remaining debts (debts with something due this month or earlier).
+- Each row shows the monthly payment, the next due date, how many months are paid, and a mark if the debt is overdue or finished.
+- Open a debt to see one row per month. Tap a month to mark it paid, and tap again to unmark it. Edit and Delete are on the same screen.
+- Due dates keep the calendar they were entered in and are converted for display. If a month is shorter than the due day, the last day of that month is used.
+- Each debt is an ordinary encrypted note in the reserved category `bank debts`, so it syncs like other notes and the vault format does not change. You cannot type `bank debts` as a category in the note editor, and the category has no tile on the home screen.
+- A debt edited on two devices is marked CONFLICT, opens the conflict screen, and is left out of the totals.
+- Each mark-paid adds a small record to the vault file. There is no compaction yet.
+- Bank Debts are not part of the export.
 
 ## Limits of this version
 

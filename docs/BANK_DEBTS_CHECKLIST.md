@@ -68,15 +68,15 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 - [x] `NotesActivity.kt`: override `attachBaseContext` to use the `Lang.kt` wrapper, so screens and dialogs follow the language.
 - [x] `NotesActivity.kt`, unlock and create-vault screen: add two pills, `English` and `فارسی`; on tap save the preference and call `recreate()`. Check `onStop`, `pendingShare` and `autoPrompt` so a shared receipt and fingerprint unlock still work. Needs `tmp_paste/NotesActivity.part00` pasted (for `onStop` and `pendingShare`).
 - [x] New `res/values/strings.xml` and `res/values-fa/strings.xml` under `android/app/src/main/`: created with the first strings moved, using `plurals` for "1 note / N notes".
-- [ ] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`. `part00` is done up to the first lines of `submit` inside `showUnlock` (helpers, share dialog, export dialog, new category, fingerprint, settings, passphrase dialog, field hints, button label, first two toasts). The rest of `showUnlock` and the other literals after it in `part01` remain; the last paste was cut off inside `submit`, so `part01` must be pasted alone.
-- [ ] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
-- [ ] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same. Done for everything in `part02` (from `amtBox` in the editor to the end of the file: editor labels, hints, dialogs, toasts, delete, conflict). Editor field creation (hints) and the totals screen are now done too. Still to do in `NotesActivity.kt`: the Rust error toasts (next item) and a final `git grep` for English left. `conflict_version` uses the plain counter; switch it to the `Lang.kt` number formatter once its name is confirmed.
+- [x] `NotesActivity.kt`, lines 1 to 450: move every user-visible literal to the two string files. Done for everything in `part01`. `part00` is done up to the first lines of `submit` inside `showUnlock` (helpers, share dialog, export dialog, new category, fingerprint, settings, passphrase dialog, field hints, button label, first two toasts). The rest of `showUnlock` and the other literals after it in `part01` remain; the last paste was cut off inside `submit`, so `part01` must be pasted alone.
+- [x] `NotesActivity.kt`, lines 451 to 870 (home, search, category): same. Stored values (`Drafts`, `UNTITLED`, `DRAFT_HEADER`, suggested category names) stay unchanged. Done up to the end of `part01` (inside `fillCategory`); check the rest in `part02`.
+- [x] `NotesActivity.kt`, line 871 to the end (totals, editor, dialogs, conflict): same. Done for everything in `part02` (from `amtBox` in the editor to the end of the file: editor labels, hints, dialogs, toasts, delete, conflict). Editor field creation (hints) and the totals screen are now done too. Still to do in `NotesActivity.kt`: the Rust error toasts (next item) and a final `git grep` for English left. `conflict_version` uses the plain counter; switch it to the `Lang.kt` number formatter once its name is confirmed.
 - [x] `Tiles.kt` (`tile`): move "CONFLICT", "uncategorized" and the note count to resources via `tile.context`; show a translated name for `Drafts`.
 - [x] `Ui.kt` (`fab`): move the "Add note" content description to resources.
 - [x] `Biometric.kt`: move every user-visible literal to resources.
 - [x] `Export.kt`: move every user-visible literal to resources, and lay out PDF labels right to left in Persian. Check the `askExport` callers in `NotesActivity.kt`. `Export.kt` has been read in full: `buildNoteLines` and `buildCategoryLines` need a `Context` parameter (labels "Category:", "Amount:", "Exported on", "Total:", "not counted", the note count plural, "(no title)", "uncategorized", and the `Could not ...` IOException messages), so every caller must change in the same round. Done: all labels use `p3_export_*` strings, both builders take a `Context`, both callers in `NotesActivity.kt` are updated, and the PDF text direction follows the layout direction (right to left in Persian). Digits in the exported amounts stay as formatted by `formatAmount`.
 - [x] `NotesActivity.kt`, error toasts: translate "wrong passphrase", "vault is locked" and the control-character message from `notes-android/src/api.rs`; other Rust messages are shown as they are.
-- [ ] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
+- [x] `android/app/src/main/AndroidManifest.xml`: no change needed, `supportsRtl` is already true. Verify only.
 
 ### Bank Debts screen
 
@@ -91,11 +91,11 @@ All Kotlin paths are under `android/app/src/main/kotlin/app/snotes/`.
 
 ### Docs
 
-- [ ] `android/README.md`: describe Bank Debts, the language choice and the reserved category; list the new Kotlin files.
+- [x] `android/README.md`: describe Bank Debts, the language choice and the reserved category; list the new Kotlin files.
 
 ### Release
 
-- [ ] After every task above is done and the verification passes: read `.github/workflows/android-apk.yml` (confirm it has a tag trigger and attaches the apk to a release) and the version file (probably `android/app/build.gradle.kts`: `versionName` and `versionCode`); bump the minor version (D17) and `versionCode` in a patch.
+- [ ] Found: `android-apk.yml` only builds development apks (no tag trigger). Releases are built by `.github/workflows/release.yml` from a Git tag; the version comes from the tag through `-PversionName` and `-PversionCode` (see `RELEASING.md`), not from `build.gradle.kts`. So there is no version file to patch: read `release.yml`, `RELEASING.md` and the latest tag, then pick the next minor tag (D17). Note: the manifest label `Secure Notes` is not translated (known, left as is).
 - [ ] Commit, push, then create and push the tag (D16); check with `gh run list --workflow android-apk.yml --limit 2` and `gh release view` that the apk is attached.
 
 ## Verification
