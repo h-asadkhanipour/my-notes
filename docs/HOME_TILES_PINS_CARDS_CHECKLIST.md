@@ -235,6 +235,16 @@ Out of scope:
 
 - The dev APK is `~/storage/downloads/snotes-apk/app-debug.apk` (the artifact of run 50323676960). Open it from the file manager and install it over the current app. It is signed with the release key, so it updates in place and keeps the vault.
 
+## Round 26 (new tasks, exploration first)
+
+- New task from the owner: rename the repository from `my-notes` to `snotes` (Safe Notes), and remove the CLI version that has no functionality. Both go in before tagging `v0.7.0`, because `SOURCE_URL` in `NotesActivity.kt` and the About page point to the repository URL.
+- [x] Code and doc URLs changed to `https://github.com/h-asadkhanipour/snotes` (`NotesActivity.kt` `SOURCE_URL`, `README.md`, `RELEASING.md`). Old URLs in earlier rounds above are history. The local folder name `~/my-note` in `RELEASING.md` is left as is.
+- [x] Repository renamed on GitHub with `gh repo rename snotes`, git remote updated. GitHub redirects the old URL.
+- [x] Removed the `notes-cli` crate and its workspace member in `Cargo.toml`.
+- [ ] Remove the remaining CLI mentions in `README.md`, `RELEASING.md`, `android/README.md`, `docs/USAGE.md`, `docs/DEVELOPER_GUIDE.md`, `AGENTS.md`, `secure-notes-plan.md`, `.github/workflows/ci.yml` (found by the grep of this round; not read yet).
+- [ ] Rename the repository on GitHub (`gh repo rename snotes`), then update the git remote.
+- [ ] Find the CLI crate and everything that refers to it (workspace members in `Cargo.toml`, workflows, docs), then remove it.
+
 ## Risks
 
 - [ ] `NotesActivity.kt` is about 51,000 characters; long pastes get cut, so ask for it by line ranges.

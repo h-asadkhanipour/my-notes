@@ -244,14 +244,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "notes-cli"
-version = "0.7.0"
-dependencies = [
- "notes-core",
- "zeroize",
-]
-
-[[package]]
 name = "notes-core"
 version = "0.7.0"
 dependencies = [

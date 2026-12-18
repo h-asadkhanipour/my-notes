@@ -1,5 +1,5 @@
 [workspace]
-members = ["notes-core", "notes-cli", "notes-android"]
+members = ["notes-core", "notes-android"]
 resolver = "2"
 
 [workspace.package]

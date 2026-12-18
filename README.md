@@ -2,7 +2,7 @@
 
 An encrypted notes vault written in Rust, with a command-line tool (`snotes`) and an Android app.
 
-Open source and free to use, under the MIT licence (see `LICENSE`). The source code is at https://github.com/h-asadkhanipour/my-notes.
+Open source and free to use, under the MIT licence (see `LICENSE`). The source code is at https://github.com/h-asadkhanipour/snotes.
 
 **Pre-release software. Nobody else has reviewed the crypto or the file format yet. Use fake data only (for example the test card number 4111 1111 1111 1111) until the security review in `secure-notes-plan.md` (Stage 10) is finished.**
 
@@ -135,7 +135,7 @@ Releases are published on GitHub from version tags such as `v0.2.0`. See `RELEAS
 The GitHub repository was created as private. To make the source code public, as the About page of the app says, run once:
 
 ```
-gh repo edit h-asadkhanipour/my-notes --visibility public --accept-visibility-change-consequences
+gh repo edit h-asadkhanipour/snotes --visibility public --accept-visibility-change-consequences
 ```
 
 Check first that no real data and no secrets are in the history.

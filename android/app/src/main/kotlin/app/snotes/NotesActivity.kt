@@ -29,7 +29,7 @@ import android.widget.Toast
 import java.io.File
 import java.math.BigDecimal
 
-private const val SOURCE_URL = "https://github.com/h-asadkhanipour/my-notes"
+private const val SOURCE_URL = "https://github.com/h-asadkhanipour/snotes"
 
 // Unsaved new notes are kept as encrypted notes in this reserved category.
 private const val DRAFT_CATEGORY = "Drafts"
