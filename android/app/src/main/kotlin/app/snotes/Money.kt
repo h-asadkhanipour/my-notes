@@ -90,5 +90,39 @@ fun formatAmount(value: BigDecimal, tag: String = Lang.EN): String {
     return Lang.localizeDigits((if (negative) "-" else "") + grouped + fraction, tag)
 }
 
+/**
+ * Groups the integer part of a typed amount in threes while the user types.
+ * English digits get ",", Persian digits get "٬". Digits stay as typed. Text that is
+ * not a plain number is returned unchanged, so validation can report it.
+ */
+fun groupAmountInput(text: String): String {
+    val persian = text.any { it in '\u06F0'..'\u06F9' || it in '\u0660'..'\u0669' }
+    val sep = if (persian) '\u066C' else ','
+    val clean = text.filter { it !in SEPARATORS }
+    val negative = clean.startsWith("-")
+    val body = clean.removePrefix("-")
+    val dot = body.indexOfFirst { it == '.' || it == '\u066B' }
+    val whole = if (dot < 0) body else body.substring(0, dot)
+    val fraction = if (dot < 0) "" else body.substring(dot)
+    if (whole.any { it !in '0'..'9' && it !in '\u06F0'..'\u06F9' && it !in '\u0660'..'\u0669' }) return text
+    val grouped = whole.reversed().chunked(3).joinToString(sep.toString()).reversed()
+    return (if (negative) "-" else "") + grouped + fraction
+}
+
+/** Where the cursor goes in [grouped] so that it stays after the same number of digits as in [original]. */
+fun groupedCursor(original: String, cursor: Int, grouped: String): Int {
+    val keep = original.substring(0, cursor.coerceIn(0, original.length)).count { it !in SEPARATORS }
+    if (keep == 0) return 0
+    var seen = 0
+    for (i in grouped.indices) {
+        if (grouped[i] !in SEPARATORS) seen++
+        if (seen == keep) return i + 1
+    }
+    return grouped.length
+}
+
+/** The amount as it is stored: ASCII digits, no separators ("۱٬۲۳۴" becomes "1234"). Text that is not a number is only trimmed. */
+fun normalizeAmount(text: String): String = parseAmount(text)?.toPlainString() ?: text.trim()
+
 /** The amounts found for the notes of one category, by note id. */
 class AmountInfo(val amounts: Map<String, BigDecimal>)

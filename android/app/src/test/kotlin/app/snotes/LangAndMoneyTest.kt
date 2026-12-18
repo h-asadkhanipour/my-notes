@@ -85,6 +85,42 @@ class LangAndMoneyTest {
         assertEquals(0, value.compareTo(back))
     }
 
+    // ---- live grouping
+
+    @Test
+    fun groupingEnglish() {
+        assertEquals("1,234,567", groupAmountInput("1234567"))
+        assertEquals("123", groupAmountInput("123"))
+        assertEquals("1,234.5", groupAmountInput("1234.5"))
+        assertEquals("1,234,567", groupAmountInput("1,234,5 67"))
+        assertEquals("-1,000", groupAmountInput("-1000"))
+    }
+
+    @Test
+    fun groupingPersian() {
+        assertEquals("\u06F1\u066C\u06F2\u06F3\u06F4", groupAmountInput("\u06F1\u06F2\u06F3\u06F4"))
+    }
+
+    @Test
+    fun groupingLeavesTextAlone() {
+        assertEquals("12x", groupAmountInput("12x"))
+        assertEquals("", groupAmountInput(""))
+    }
+
+    @Test
+    fun cursorKeepsItsDigitPosition() {
+        assertEquals(5, groupedCursor("1234", 4, "1,234"))
+        assertEquals(1, groupedCursor("12345", 1, "12,345"))
+        assertEquals(0, groupedCursor("12345", 0, "12,345"))
+    }
+
+    @Test
+    fun normalizeAmountGivesAsciiDigits() {
+        assertEquals("1234567", normalizeAmount("1,234,567"))
+        assertEquals("1234", normalizeAmount("\u06F1\u066C\u06F2\u06F3\u06F4"))
+        assertEquals("abc", normalizeAmount(" abc "))
+    }
+
     // ---- categories and the stored amount line
 
     @Test

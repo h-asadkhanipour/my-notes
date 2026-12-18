@@ -8,6 +8,9 @@ import java.util.Locale
 /** A small picture for the usual categories. Any other category gets a folder. */
 fun categoryIcon(category: String): String = when (category.trim().lowercase(Locale.ROOT)) {
     "drafts" -> "📝"
+    "fast notes" -> "⚡"
+    "bank debts" -> "🏦"
+    "people debts" -> "👥"
     "cards", "card", "credit cards", "credit card", "کارت", "کارت\u200cها", "کارتها" -> "💳"
     "receipts", "receipt", "رسید", "رسیدها" -> "🧾"
     "expenses", "expense", "household", "household expenses", "هزینه", "هزینه\u200cها", "هزینهها" -> "💰"
@@ -22,6 +25,7 @@ fun Ui.tile(
     count: Int,
     conflicts: Int,
     displayName: String? = null,
+    pinned: Boolean = false,
     onClick: () -> Unit,
 ): LinearLayout {
     val accent = p.accentFor(category)
@@ -35,6 +39,9 @@ fun Ui.tile(
     icon.background = shape(tint(accent, 80), 14)
     top.addView(icon, lp(width = dp(44), height = dp(44)))
     top.addView(View(tile.context), lp(width = 0, height = 1, weight = 1f))
+    if (pinned) {
+        top.addView(label("📌", 16f), lp(width = WRAP, end = 6))
+    }
     if (conflicts > 0) {
         top.addView(
             badge(tile.context.getString(R.string.conflict), p.danger, p.danger, userText = false),

@@ -242,6 +242,9 @@
     <string name="pd_form_new">New account</string>
     <string name="pd_person_name">Name of the person</string>
     <string name="pd_first_amount">First amount (optional)</string>
+    <string name="pin_tile">Pin to top</string>
+    <string name="unpin_tile">Unpin</string>
+    <string name="reserved_settings">The category \"%1$s\" is used by the app. Choose another name.</string>
     <string name="pd_note">Note (optional)</string>
     <string name="pd_err_name">Give the person a name</string>
     <string name="pd_err_amount">The amount must be a number above zero</string>
@@ -259,4 +262,7 @@
     <string name="pd_kind_paid_to">I paid this person (lowers what I owe)</string>
     <string name="pd_kind_paid_for">I paid for this person (they owe me)</string>
     <string name="pd_reserved">\"%1$s\" is reserved for People debts. Choose another category.</string>
+    <string name="about_author_title">Author</string>
+    <string name="about_author_github">GitHub profile</string>
+    <string name="field_card_number">Card number</string>
 </resources>

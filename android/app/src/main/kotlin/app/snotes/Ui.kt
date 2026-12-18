@@ -6,7 +6,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -99,6 +101,7 @@ class Ui(private val context: Context, val p: Palette) {
         password: Boolean = false,
         fill: Int = p.surface,
         ltr: Boolean = false,
+        groupAmount: Boolean = false,
     ): EditText = EditText(context).apply {
         inputType = when {
             password -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -108,7 +111,7 @@ class Ui(private val context: Context, val p: Palette) {
         }
         // Ask the keyboard not to learn from what is typed into a notes vault.
         imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        setText(initial)
+        setText(if (groupAmount) groupAmountInput(initial) else initial)
         hint = hintText
         setTextColor(p.text)
         setHintTextColor(p.muted)
@@ -122,6 +125,27 @@ class Ui(private val context: Context, val p: Palette) {
             minLines = 10
             gravity = Gravity.TOP or Gravity.START
         }
+        if (groupAmount) watchGrouping(this)
+    }
+
+    /** Keeps an amount field grouped in threes while typing; the flag stops the watcher from calling itself. */
+    private fun watchGrouping(e: EditText) {
+        e.addTextChangedListener(object : TextWatcher {
+            private var busy = false
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (busy || s == null) return
+                val original = s.toString()
+                val grouped = groupAmountInput(original)
+                if (grouped == original) return
+                val pos = groupedCursor(original, e.selectionStart, grouped)
+                busy = true
+                s.replace(0, s.length, grouped)
+                busy = false
+                e.setSelection(pos.coerceIn(0, e.text.length))
+            }
+        })
     }
 
     private fun buttonBase(

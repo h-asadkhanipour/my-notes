@@ -318,6 +318,7 @@ class DebtsScreen(private val a: NotesActivity) {
             ex?.debt?.monthly?.let { Lang.localizeDigits(it.stripTrailingZeros().toPlainString(), tag()) } ?: "",
             a.getString(R.string.bd_monthly_label),
             ltr = true,
+            groupAmount = true,
         )
         var selYear = first.year
         var selMonth = first.month

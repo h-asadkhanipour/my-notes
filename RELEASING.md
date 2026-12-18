@@ -2,6 +2,18 @@
 
 A release is a Git tag plus a signed APK published on GitHub. The tag is the single source of truth for the version of the Android app.
 
+## Where things are built and tested
+
+Nothing is compiled or tested on the development phone (Termux). Its Rust toolchain cannot build the workspace: `cargo test` and `cargo build` fail there with "crate `std` required to be available in rlib format". Do not run them locally and do not try to fix the local toolchain.
+
+All compiling, testing and packaging happens in GitHub Actions:
+
+- `ci.yml` runs `cargo test`, `cargo clippy` and `cargo audit` on every push to `main` and on pull requests.
+- `android-apk.yml` builds a signed development APK and runs the Android unit tests (`testDebugUnitTest`) on every push that touches the app or the Rust crates.
+- `release.yml` builds and publishes the signed release APK when a `v*` tag is pushed.
+
+The workflow for any change is: edit files, commit, push to `main`, then check the run with `gh run watch` or `gh run list --workflow android-apk.yml --limit 2`. A failure is read from the run log (`gh run view --log-failed`), not reproduced locally. Local commands are limited to git, gh, sed and similar tools that do not need a compiler.
+
 ## Versions
 
 - Versions look like `MAJOR.MINOR.PATCH`, for example `0.2.0`, and tags are the same with a `v`: `v0.2.0`.
@@ -38,9 +50,9 @@ In Termux:
 
         sed -i 's/^version = ".*"/version = "0.2.0"/' Cargo.toml
 
-2. Run the tests. This also updates the versions in `Cargo.lock`, which must be committed.
+2. Update the versions in `Cargo.lock`, which must be committed. This does not compile anything, so it works on the phone. The tests are not run locally, they run in GitHub Actions (see "Where things are built and tested"): push to `main` first and wait for a green `android-apk.yml` run before tagging.
 
-        cargo test --workspace
+        cargo update --workspace --offline
 
 3. Commit, tag and push the commit and the tag.
 

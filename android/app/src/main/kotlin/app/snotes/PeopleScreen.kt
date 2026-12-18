@@ -177,7 +177,7 @@ class PeopleScreen(private val a: NotesActivity) {
     // ----------------------------------------------------------------- detail
 
     private fun askEntry(isDebt: Boolean, onSave: (BigDecimal, String) -> Unit) {
-        val amount = ui.field("", a.getString(R.string.hint_amount), ltr = true)
+        val amount = ui.field("", a.getString(R.string.hint_amount), ltr = true, groupAmount = true)
         val note = ui.field("", a.getString(R.string.pd_note))
         val holder = ui.column().apply {
             setPadding(dp(20), dp(8), dp(20), 0)
@@ -291,7 +291,7 @@ class PeopleScreen(private val a: NotesActivity) {
         a.onBack = { showList() }
         var way = Way.OWE
         val name = ui.field("", a.getString(R.string.pd_person_name))
-        val amount = ui.field("", a.getString(R.string.pd_first_amount), ltr = true)
+        val amount = ui.field("", a.getString(R.string.pd_first_amount), ltr = true, groupAmount = true)
         val note = ui.field("", a.getString(R.string.pd_note))
         val wayRow = ui.column()
         fun paintWay() {

@@ -101,6 +101,18 @@ class NotesActivity : Activity() {
     internal var editorFlush: (() -> Unit)? = null
 
     internal var notes: List<NoteRow> = emptyList()
+        set(value) {
+            val row = value.firstOrNull { isSettingsCategory(it.category) }
+            settingsRow = row
+            homeSettings = row?.let { r ->
+                runCatching {
+                    HomeSettings.parse(NativeVault.show(r.id).firstOrNull { !it.deleted }?.body ?: "")
+                }.getOrNull()
+            } ?: HomeSettings()
+            field = value.filter { !isSettingsCategory(it.category) }
+        }
+    internal var settingsRow: NoteRow? = null
+    internal var homeSettings: HomeSettings = HomeSettings()
     private var openCategory: String? = null
     private var query = ""
 
@@ -340,7 +352,7 @@ class NotesActivity : Activity() {
 
     private fun showBrowse(warnings: String = "") {
         val cat = openCategory
-        if (cat != null && notes.any { it.category == cat }) {
+        if (cat != null && (notes.any { it.category == cat } || homeSettings.categories.any { it.equals(cat, ignoreCase = true) })) {
             showCategory(warnings)
         } else {
             openCategory = null
@@ -414,6 +426,7 @@ class NotesActivity : Activity() {
                         toast(getString(R.string.reserved_draft, Lang.isolate(DRAFT_CATEGORY)))
                     isDebtCategory(name) -> toast(getString(R.string.bd_reserved, Lang.isolate(DEBT_CATEGORY)))
                     isPeopleCategory(name) -> toast(getString(R.string.pd_reserved, Lang.isolate(PEOPLE_CATEGORY)))
+                    isSettingsCategory(name) -> toast(getString(R.string.reserved_settings, Lang.isolate(SETTINGS_CATEGORY)))
                     else -> {
                         val existing = notes.firstOrNull { it.category.equals(name, ignoreCase = true) }?.category
                         if (existing != null) {
@@ -779,6 +792,22 @@ class NotesActivity : Activity() {
         )
         col.addView(open, ui.lp(bottom = 12))
 
+        val author = ui.card()
+        author.addView(ui.label(getString(R.string.about_author_title), 18f, bold = true))
+        author.addView(ui.label(Lang.isolate("h-asadkhanipour"), 15f), ui.lp(top = 6))
+        author.addView(
+            ui.primaryButton(getString(R.string.about_author_github)) {
+                val authorUrl = "https://github.com/h-asadkhanipour"
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authorUrl)))
+                } catch (e: ActivityNotFoundException) {
+                    toast(authorUrl)
+                }
+            },
+            ui.lp(top = 14),
+        )
+        col.addView(author, ui.lp(bottom = 12))
+
         val privacy = ui.card()
         privacy.addView(ui.label(getString(R.string.about_private_title), 18f, bold = true))
         privacy.addView(
@@ -854,14 +883,7 @@ class NotesActivity : Activity() {
                 ui.lp(bottom = 12),
             )
         }
-        col.addView(
-            ui.outlineButton("🏦  " + getString(R.string.bd_title)) { debts.showList() },
-            ui.lp(bottom = 12),
-        )
-        col.addView(
-            ui.outlineButton("👥  " + getString(R.string.pd_title)) { people.showList() },
-            ui.lp(bottom = 12),
-        )
+
         col.addView(
             ui.outlineButton(getString(R.string.new_category_button)) { askNewCategory() },
             ui.lp(bottom = 12),
@@ -871,18 +893,41 @@ class NotesActivity : Activity() {
         host = ui.column()
         col.addView(host, ui.lp())
         fillHome()
-        show(screen(col) { showEditor(null, "", "", "") })
+        show(screen(col) { showEditor(null, FAST_CATEGORY, "", "") })
+    }
+
+    /** Writes the reserved settings note (creates it the first time). Call off the UI thread. */
+    private fun writeSettings(s: HomeSettings) {
+        val row = settingsRow
+        if (row == null) {
+            val id = NativeVault.add(SETTINGS_CATEGORY, "settings", s.toBody())
+            settingsRow = NoteRow(id, SETTINGS_CATEGORY, "settings", false)
+        } else {
+            NativeVault.edit(row.id, SETTINGS_CATEGORY, row.title, s.toBody())
+        }
+        homeSettings = s
+    }
+
+    private fun askPin(category: String) {
+        val pinned = homeSettings.isPinned(category)
+        val label = getString(if (pinned) R.string.unpin_tile else R.string.pin_tile)
+        AlertDialog.Builder(this)
+            .setItems(arrayOf(label)) { _, _ ->
+                val s = homeSettings.withPin(category, !pinned)
+                inBackground(
+                    work = {
+                        writeSettings(s)
+                        Unit
+                    },
+                    onFail = { },
+                    done = { showHome("") },
+                )
+            }
+            .show()
     }
 
     private fun fillHome() {
         host.removeAllViews()
-        if (notes.isEmpty()) {
-            host.addView(
-                ui.emptyState(getString(R.string.no_notes_title), getString(R.string.no_notes_hint)),
-                ui.lp(top = 24),
-            )
-            return
-        }
         val q = query.trim().lowercase()
         if (q.isNotEmpty()) {
             val hits = notes.filter {
@@ -900,9 +945,22 @@ class NotesActivity : Activity() {
         }
 
         // The Drafts tile comes first, then the categories in alphabetical order.
-        val entries = notes.groupBy { it.category }.entries
-            .filter { !isDebtCategory(it.key) && !isPeopleCategory(it.key) }
-            .sortedWith(compareBy({ it.key != DRAFT_CATEGORY }, { it.key.lowercase() }))
+        val groups = LinkedHashMap<String, List<NoteRow>>()
+        for ((k, v) in notes.groupBy { it.category }) {
+            if (!isDebtCategory(k) && !isPeopleCategory(k)) groups[k] = v
+        }
+        for (c in homeSettings.categories) {
+            if (groups.keys.none { it.equals(c, ignoreCase = true) }) groups[c] = emptyList()
+        }
+        groups[DEBT_CATEGORY] = notes.filter { isDebtCategory(it.category) }
+        groups[PEOPLE_CATEGORY] = notes.filter { isPeopleCategory(it.category) }
+        val entries = groups.entries.sortedWith(
+            compareBy(
+                { homeSettings.pinIndex(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } },
+                { it.key != DRAFT_CATEGORY },
+                { it.key.lowercase() },
+            ),
+        )
         var i = 0
         while (i < entries.size) {
             val line = ui.row()
@@ -915,19 +973,33 @@ class NotesActivity : Activity() {
                     line.addView(View(this), params)
                 } else {
                     val category = e.key
-                    line.addView(
-                        ui.tile(
-                            category,
-                            e.value.size,
-                            e.value.count { it.conflict },
-                            displayName = if (category == DRAFT_CATEGORY) displayCategory(category) else null,
-                        ) {
-                            openCategory = category
-                            query = ""
-                            showBrowse()
+                    val tileView = ui.tile(
+                        category,
+                        e.value.size,
+                        e.value.count { it.conflict },
+                        displayName = when {
+                            category == DRAFT_CATEGORY -> displayCategory(category)
+                            isDebtCategory(category) -> getString(R.string.bd_title)
+                            isPeopleCategory(category) -> getString(R.string.pd_title)
+                            else -> null
                         },
-                        params,
-                    )
+                        pinned = homeSettings.isPinned(category),
+                    ) {
+                        when {
+                            isDebtCategory(category) -> debts.showList()
+                            isPeopleCategory(category) -> people.showList()
+                            else -> {
+                                openCategory = category
+                                query = ""
+                                showBrowse()
+                            }
+                        }
+                    }
+                    tileView.setOnLongClickListener {
+                        askPin(category)
+                        true
+                    }
+                    line.addView(tileView, params)
                 }
             }
             host.addView(line, ui.lp(bottom = 12))
@@ -998,7 +1070,7 @@ class NotesActivity : Activity() {
                 for (id in ids) {
                     val versions = NativeVault.show(id)
                     if (versions.size == 1 && !versions[0].deleted) {
-                        val amount = parseAmount(splitAmount(versions[0].body).amount)
+                        val amount = parseAmount(splitAmount(splitCard(versions[0].body).rest).amount)
                         if (amount != null) found[id] = amount
                     }
                 }
@@ -1161,11 +1233,19 @@ class NotesActivity : Activity() {
         draft: String? = null,
         fromShare: Boolean = false,
     ) {
-        val split = splitAmount(body)
+        val cardSplit = splitCard(body)
+        val split = splitAmount(cardSplit.rest)
         val cat = ui.field(category, getString(R.string.field_category))
         val ttl = ui.field(title, getString(R.string.field_title))
-        val amt = ui.field(split.amount, getString(R.string.hint_amount), ltr = true)
+        val amt = ui.field(split.amount, getString(R.string.hint_amount), ltr = true, groupAmount = true)
         val bod = ui.field(split.text, getString(R.string.hint_note), multiline = true)
+
+        // Debit card number: only shown for the cards category, always ASCII digits as 4 groups of 4.
+        val cardField = ui.field(cardSplit.card, "1234 5678 9012 3456", ltr = true)
+        attachCardFormatting(cardField)
+        val cardBox = ui.column()
+        cardBox.addView(ui.label(getString(R.string.field_card_number), 13f, p.muted), ui.lp(bottom = 4))
+        cardBox.addView(cardField, ui.lp(bottom = 16))
 
         // The amount field only appears for money categories such as expenses and rent.
         val amtBox = ui.column()
@@ -1218,6 +1298,7 @@ class NotesActivity : Activity() {
         cat.onChanged { syncPerson() }
         fun syncAmount() {
             amtBox.visibility = if (isMoneyCategory(cat.text.toString())) View.VISIBLE else View.GONE
+            cardBox.visibility = if (isCardCategory(cat.text.toString())) View.VISIBLE else View.GONE
         }
         syncAmount()
 
@@ -1238,6 +1319,7 @@ class NotesActivity : Activity() {
             ttl.text.toString(),
             amt.text.toString().trim(),
             bod.text.toString(),
+            cardDigits(cardField.text.toString()),
         ).joinToString("\u0000")
 
         // Text that came from another app counts as unsaved, so it is kept as a draft.
@@ -1248,16 +1330,17 @@ class NotesActivity : Activity() {
             val now = sig()
             if (now == lastDraft) return
             val t = ttl.text.toString().trim()
-            val a = amt.text.toString().trim()
+            val a = normalizeAmount(amt.text.toString())
             val b = bod.text.toString()
+            val cardNow = cardDigits(cardField.text.toString())
             try {
                 val current = draftId
-                if (t.isEmpty() && a.isEmpty() && b.isBlank()) {
+                if (t.isEmpty() && a.isEmpty() && b.isBlank() && cardNow.isEmpty()) {
                     // Everything was erased: nothing is worth keeping.
                     if (current != null) NativeVault.delete(current)
                     draftId = null
                 } else {
-                    val text = DRAFT_HEADER + cat.text.toString().trim() + "\n" + joinAmount(a, b)
+                    val text = DRAFT_HEADER + cat.text.toString().trim() + "\n" + joinCard(cardNow, joinAmount(a, b))
                     val name = t.ifEmpty { UNTITLED }
                     if (current == null) {
                         draftId = NativeVault.add(DRAFT_CATEGORY, name, text)
@@ -1293,8 +1376,9 @@ class NotesActivity : Activity() {
             fromShare ||
                 cat.text.toString() != category ||
                 ttl.text.toString() != title ||
-                amt.text.toString().trim() != split.amount.trim() ||
-                bod.text.toString() != split.text
+                normalizeAmount(amt.text.toString()) != normalizeAmount(split.amount) ||
+                bod.text.toString() != split.text ||
+                cardDigits(cardField.text.toString()) != cardDigits(cardSplit.card)
 
         fun leave() {
             if (!changed()) {
@@ -1325,8 +1409,8 @@ class NotesActivity : Activity() {
         fun save() {
             val c = cat.text.toString().trim()
             val t = ttl.text.toString().trim()
-            val a = amt.text.toString().trim()
-            val b = joinAmount(a, bod.text.toString())
+            val a = normalizeAmount(amt.text.toString())
+            val b = joinCard(cardField.text.toString(), joinAmount(a, bod.text.toString()))
             if (c.isEmpty() || t.isEmpty()) {
                 toast(getString(R.string.category_title_required))
                 return
@@ -1341,6 +1425,10 @@ class NotesActivity : Activity() {
             }
             if (isPeopleCategory(c)) {
                 toast(getString(R.string.pd_reserved, Lang.isolate(PEOPLE_CATEGORY)))
+                return
+            }
+            if (isSettingsCategory(c)) {
+                toast(getString(R.string.reserved_settings, Lang.isolate(SETTINGS_CATEGORY)))
                 return
             }
             if (isMoneyCategory(c) && a.isNotEmpty() && parseAmount(a) == null) {
@@ -1368,6 +1456,9 @@ class NotesActivity : Activity() {
                     if (id == null) NativeVault.add(c, t, b) else NativeVault.edit(id, c, t, b)
                     if (usePerson && personAmount != null) {
                         recordPersonEntry(personNameText, personWay, personIsDebt, personAmount, t)
+                    }
+                    if (homeSettings.categories.none { it.equals(c, ignoreCase = true) }) {
+                        writeSettings(homeSettings.withCategory(c))
                     }
                     Unit
                 },
@@ -1419,6 +1510,7 @@ class NotesActivity : Activity() {
 
         col.addView(ui.label(getString(R.string.field_title), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(ttl, ui.lp(bottom = 16))
+        col.addView(cardBox, ui.lp())
         col.addView(amtBox, ui.lp())
         col.addView(ui.label(getString(R.string.field_note), 13f, p.muted), ui.lp(bottom = 4))
         col.addView(bod, ui.lp())

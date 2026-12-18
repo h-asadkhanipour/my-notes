@@ -24,20 +24,25 @@ Secure Notes keeps your notes, cards, receipts and to-dos in an encrypted vault 
 
 ## Home screen
 
-- One tile per category (cards, expenses, receipts, rent, todo, or any name you choose), with the number of notes.
+- One tile per category (cards, expenses, receipts, rent, todo, or any name you choose), with the number of notes. A category you have used keeps its tile even when it has no notes.
+- The Bank Debts and People debts tiles are in the same grid and are always shown.
+- Long press a tile to pin it or unpin it. Pinned tiles come first, in the order you pinned them.
+- The gear button opens Settings and the About page, which shows the author's GitHub profile.
 - Tap a tile to see its notes. The search box searches titles and categories of all notes.
-- The round + button adds a note. Inside a category it starts with that category filled in.
+- The round + button on the home screen starts a fast note in the category "Fast notes". You can change the category before you save. Inside a category the + button starts with that category filled in.
 
 ## Notes and categories
 
 - A category exists only through its notes. Tap "New category", type a name and write the first note.
 - Names are case-sensitive, but "New category" reuses an existing category whose name differs only in case.
-- "Drafts" is reserved.
-- Deleting the last note of a category removes the category from the home screen.
+- "Drafts" and "app settings" are reserved.
+- Deleting the last note of a category keeps its tile on the home screen. Pins and the list of such categories are kept in one hidden encrypted note.
 
 ## Money categories and totals
 
-In money categories (expenses, receipts, rent and their Persian names) a note has an Amount field. The category screen shows the total of all notes, or of the notes that match the search. Notes without an amount, and notes in conflict, are not counted. Persian digits are understood.
+In money categories (expenses, receipts, rent and their Persian names) a note has an Amount field. The category screen shows the total of all notes, or of the notes that match the search. Notes without an amount, and notes in conflict, are not counted. Persian digits are understood. While you type an amount, the digits are grouped in threes (for example 1,250,000, or with the Persian separator when you type Persian digits). The vault keeps the plain number.
+
+In the category "cards" a note has a Card number field. It is shown as 4 groups of 4 digits and is always saved with English digits, even if you type Persian digits.
 
 For receipts of payments made for other people: write one note per receipt, put what you paid in Amount, and write who it was for in the note.
 

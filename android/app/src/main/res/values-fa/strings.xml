@@ -242,6 +242,9 @@
     <string name="pd_form_new">حساب جدید</string>
     <string name="pd_person_name">نام شخص</string>
     <string name="pd_first_amount">مبلغ اولیه (اختیاری)</string>
+    <string name="pin_tile">سنجاق به بالا</string>
+    <string name="unpin_tile">برداشتن سنجاق</string>
+    <string name="reserved_settings">دسته «%1$s» برای خود برنامه است. نام دیگری انتخاب کنید.</string>
     <string name="pd_note">توضیح (اختیاری)</string>
     <string name="pd_err_name">برای شخص یک نام بنویسید</string>
     <string name="pd_err_amount">مبلغ باید عددی بیشتر از صفر باشد</string>
@@ -259,4 +262,7 @@
     <string name="pd_kind_paid_to">به این شخص پرداخت کردم (از بدهی من کم می&#8204;شود)</string>
     <string name="pd_kind_paid_for">برای این شخص پرداخت کردم (به من بدهکار می&#8204;شود)</string>
     <string name="pd_reserved">«%1$s» برای حساب اشخاص رزرو شده است. دسته دیگری انتخاب کنید.</string>
+    <string name="about_author_title">سازنده</string>
+    <string name="about_author_github">پروفایل گیت‌هاب</string>
+    <string name="field_card_number">شماره کارت</string>
 </resources>
