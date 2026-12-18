@@ -159,7 +159,7 @@ What this means:
 ## Limits of this version
 
 - No clipboard clearing or separate CVV2 prompt yet (planned in Stage 8 of the plan).
-- No import in the app, and the app searches titles and categories only, not note text. Use the `snotes` command-line tool for import.
+- No import in the app, and the app searches titles and categories only, not note text.
 - No attachments or photos.
 - The passphrase passes through a Java string, which cannot be wiped from memory. The Rust copy is wiped. This is a known weakness of a Kotlin front end.
 - Only arm64 and 32-bit ARM phones are built. Android 11 or newer is required (minSdk 30).

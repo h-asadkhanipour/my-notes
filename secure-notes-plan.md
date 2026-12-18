@@ -1,5 +1,7 @@
 # Secure Notes: project plan
 
+> Note: the command-line tool (`notes-cli`) described in this plan was dropped in version 0.7.0 because it had no real functionality. Mentions of it below are history. The repository was also renamed from `my-notes` to `snotes`.
+
 Status: Stages 2 to 4 are done except the gaps listed in section 9, CI is green, and Stage 5 (daily use with fake data) is under way. This file records what was decided, what is only recommended, and what must be learned and proven at each stage.
 
 ---

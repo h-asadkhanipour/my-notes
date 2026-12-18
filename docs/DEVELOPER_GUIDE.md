@@ -48,12 +48,12 @@ The tag is checked against `Cargo.toml`. The Android `versionName` and `versionC
 - Every version must open vaults written by older versions (see `FORMAT.md`). Do not change the vault format for a UI feature.
 - Both language files, `android/app/src/main/res/values/strings.xml` and `android/app/src/main/res/values-fa/strings.xml`, must have exactly the same string keys. CI fails otherwise. Every user-visible text goes into both files, not into Kotlin code.
 - Stored values stay the same in every language: the reserved categories `Drafts` and `bank debts`, and the note body formats. Only what is shown is translated.
-- The `snotes` command-line tool, `notes-core` and the vault format are English only and are not part of the Android translation work.
+- `notes-core` and the vault format are English only and are not part of the Android translation work.
 
 ## Where things are
 
 - `notes-core/`: crypto, file format, merge logic.
-- `notes-cli/`: the `snotes` command-line tool.
+
 - `notes-android/`: JNI bridge between Kotlin and `notes-core`.
 - `android/`: the Android app. Kotlin files are in `android/app/src/main/kotlin/app/snotes/`; see `android/README.md` for what each file does.
 - `FORMAT.md`: the vault file format specification.

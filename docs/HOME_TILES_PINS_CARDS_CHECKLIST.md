@@ -241,7 +241,11 @@ Out of scope:
 - [x] Code and doc URLs changed to `https://github.com/h-asadkhanipour/snotes` (`NotesActivity.kt` `SOURCE_URL`, `README.md`, `RELEASING.md`). Old URLs in earlier rounds above are history. The local folder name `~/my-note` in `RELEASING.md` is left as is.
 - [x] Repository renamed on GitHub with `gh repo rename snotes`, git remote updated. GitHub redirects the old URL.
 - [x] Removed the `notes-cli` crate and its workspace member in `Cargo.toml`.
-- [ ] Remove the remaining CLI mentions in `README.md`, `RELEASING.md`, `android/README.md`, `docs/USAGE.md`, `docs/DEVELOPER_GUIDE.md`, `AGENTS.md`, `secure-notes-plan.md`, `.github/workflows/ci.yml` (found by the grep of this round; not read yet).
+- [x] Repository renamed and `notes-cli` removed, pushed in commit 3e0587b (`Cargo.lock` has no `notes-cli` left).
+- [x] CLI mentions removed from `README.md` (intro, docs line, crate list, notes about English texts, folder list), `android/README.md` and `docs/DEVELOPER_GUIDE.md`. `RELEASING.md`, `docs/USAGE.md`, `AGENTS.md` and the workflows have no CLI mention (the grep only matched "clippy").
+- [x] `README.md`: removed the install line `cargo install --path notes-cli`, the section "Usage of snotes", and the `snotes export` backup advice in "Sync".
+- [x] `secure-notes-plan.md`: added a note at the top that the CLI was dropped in 0.7.0 and the repository renamed; the old mentions stay as history.
+- [ ] Wait for the green `CI` and `Android APK` runs of this push, do the phone check, then tag `v0.7.0`.
 - [ ] Rename the repository on GitHub (`gh repo rename snotes`), then update the git remote.
 - [ ] Find the CLI crate and everything that refers to it (workspace members in `Cargo.toml`, workflows, docs), then remove it.
 
