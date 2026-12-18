@@ -227,6 +227,14 @@ Out of scope:
 - Pushed to `main`: `CI` and `Android APK` runs are both green, including `testDebugUnitTest` and the string key check. The build problems feared in Risks did not appear.
 - Remaining before the release: the by-hand phone check listed under "Verification" (install the dev APK from the `Android APK` run artifact over the current app, do not uninstall). Then tag `v0.7.0` and watch `release.yml`.
 
+## Round 24 (dev APK downloaded, phone check pending)
+
+- The dev APK of run 50323676960 is in `~/storage/downloads`. Install it over the current app (never uninstall, that deletes the vault) and do the by-hand check from "Verification". When it passes, tag `v0.7.0`.
+
+## Round 25 (dev APK located)
+
+- The dev APK is `~/storage/downloads/snotes-apk/app-debug.apk` (the artifact of run 50323676960). Open it from the file manager and install it over the current app. It is signed with the release key, so it updates in place and keeps the vault.
+
 ## Risks
 
 - [ ] `NotesActivity.kt` is about 51,000 characters; long pastes get cut, so ask for it by line ranges.
