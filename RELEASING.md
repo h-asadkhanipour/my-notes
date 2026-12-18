@@ -65,7 +65,7 @@ In Termux:
 
         gh run watch $(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')
 
-5. When the run is green, the release is at `https://github.com/h-asadkhanipour/snotes/releases`. Download the APK from Termux:
+5. When the run is green, the release is at `https://github.com/h-asadkhanipour/snotes/releases`. The owner downloads and installs the APK from GitHub himself. Agents must never download an APK to the phone: no `gh release download`, no `gh run download`, and no commands that ask the owner to run them. The commands below are for the owner only:
 
         gh release download v0.2.0 --pattern '*.apk' --dir ~/storage/downloads
 

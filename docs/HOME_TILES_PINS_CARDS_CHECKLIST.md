@@ -250,6 +250,12 @@ Out of scope:
 - [ ] Rename the repository on GitHub (`gh repo rename snotes`), then update the git remote.
 - [ ] Find the CLI crate and everything that refers to it (workspace members in `Cargo.toml`, workflows, docs), then remove it.
 
+## Round 27 (release v0.7.0 published)
+
+- Owner decision: publish `v0.7.0` now. The owner downloads and installs the APK from GitHub himself, so agents must not download APKs to the phone (recorded in `RELEASING.md`, step 5).
+- Release steps done in this round: commit and push `main`, tag `v0.7.0`, push the tag, watch `release.yml`, check the release with `gh release view`.
+- This checklist is finished. Any problem found on the phone becomes a new item (and a patch release 0.7.1).
+
 ## Risks
 
 - [ ] `NotesActivity.kt` is about 51,000 characters; long pastes get cut, so ask for it by line ranges.
