@@ -245,7 +245,8 @@ Out of scope:
 - [x] CLI mentions removed from `README.md` (intro, docs line, crate list, notes about English texts, folder list), `android/README.md` and `docs/DEVELOPER_GUIDE.md`. `RELEASING.md`, `docs/USAGE.md`, `AGENTS.md` and the workflows have no CLI mention (the grep only matched "clippy").
 - [x] `README.md`: removed the install line `cargo install --path notes-cli`, the section "Usage of snotes", and the `snotes export` backup advice in "Sync".
 - [x] `secure-notes-plan.md`: added a note at the top that the CLI was dropped in 0.7.0 and the repository renamed; the old mentions stay as history.
-- [ ] Wait for the green `CI` and `Android APK` runs of this push, do the phone check, then tag `v0.7.0`.
+- [x] `CI` and `Android APK` runs of the rename and CLI removal pushes are green (run 50326370474 is the newest dev APK).
+- [ ] Phone check of the newest dev APK (run 50326370474), then tag `v0.7.0`.
 - [ ] Rename the repository on GitHub (`gh repo rename snotes`), then update the git remote.
 - [ ] Find the CLI crate and everything that refers to it (workspace members in `Cargo.toml`, workflows, docs), then remove it.
 
