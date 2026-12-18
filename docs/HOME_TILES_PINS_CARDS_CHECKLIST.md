@@ -222,6 +222,11 @@ Out of scope:
 - Checked: `cards` is not in `MONEY_CATEGORIES` or `RECEIPT_CATEGORIES` (`Money.kt`), and `isCardCategory` is only in `CardNumber.kt`, so the card category shows the card field and not the amount field. Nothing to change.
 - Release version: 0.7.0 (new features; the last tag is `v0.6.0`). Nothing is built or tested locally (the Termux Rust toolchain is broken; see `RELEASING.md`, "Where things are built and tested"): everything runs in GitHub Actions. Steps: bump `Cargo.toml`, `cargo update --workspace --offline` (updates `Cargo.lock` only), commit, push `main`, wait for a green `android-apk.yml` run (it runs `testDebugUnitTest`), do the manual phone check below, then tag `v0.7.0` and follow `release.yml`.
 
+## Round 23 (built and tested on GitHub, release tag pending)
+
+- Pushed to `main`: `CI` and `Android APK` runs are both green, including `testDebugUnitTest` and the string key check. The build problems feared in Risks did not appear.
+- Remaining before the release: the by-hand phone check listed under "Verification" (install the dev APK from the `Android APK` run artifact over the current app, do not uninstall). Then tag `v0.7.0` and watch `release.yml`.
+
 ## Risks
 
 - [ ] `NotesActivity.kt` is about 51,000 characters; long pastes get cut, so ask for it by line ranges.
